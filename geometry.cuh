@@ -116,6 +116,21 @@ struct object_simple
 
       return 0;
    }
+
+   __device__ __host__ float density(float3_simple p) const
+   { 
+      switch (type)
+      {
+         case GeometryType::SPHERE:
+            return fmaxf(0.0f, -sdf_sphere(p, center, radius) / radius) / 2;
+
+         case GeometryType::BOX:
+            return fmaxf(0.0f, -sdf_box(p, center, size)) / 2;
+
+      }
+
+      return 0;
+   }
    
 };
 
@@ -158,34 +173,19 @@ __device__ __host__ inline float sdf_world(float3_simple p, object_simple* objec
 /** Return normal of surface at this point */
 __device__ __host__ inline float3_simple calculate_normal(float3_simple p, object_simple* objects, int length)
 {
-   const float EPS = 0.001;
+   const float EPS = 0.0001f;
 
    float3_simple v1 = {
-      sdf_world(p + float3_simple{ EPS, 0.0, 0.0 }, objects, length),
-      sdf_world(p + float3_simple{ 0.0, EPS, 0.0 }, objects, length),
-      sdf_world(p + float3_simple{ 0.0, 0.0, EPS }, objects, length)
+      sdf_world(p + float3_simple{ EPS, 0.0f, 0.0f }, objects, length),
+      sdf_world(p + float3_simple{ 0.0f, EPS, 0.0f }, objects, length),
+      sdf_world(p + float3_simple{ 0.0f, 0.0f, EPS }, objects, length)
    };
 
    float3_simple v2 = {
-      sdf_world(p - float3_simple{ EPS, 0.0, 0.0 }, objects, length),
-      sdf_world(p - float3_simple{ 0.0, EPS, 0.0 }, objects, length),
-      sdf_world(p - float3_simple{ 0.0, 0.0, EPS }, objects, length)
+      sdf_world(p - float3_simple{ EPS, 0.0f, 0.0f }, objects, length),
+      sdf_world(p - float3_simple{ 0.0f, EPS, 0.0f }, objects, length),
+      sdf_world(p - float3_simple{ 0.0f, 0.0f, EPS }, objects, length)
    };
 
    return unit_vector(v1 - v2);
 }
-
-
-// struct world_simple
-// {
-//     float3_simple center;
-//     float radius;
-
-//     __device__ __host__ float signed_distance(float3_simple p) const
-//     { 
-//         float3_simple v = center - p;
-//         return v.length() - radius;
-//     }
-
-
-// };

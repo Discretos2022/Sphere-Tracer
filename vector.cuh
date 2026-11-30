@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstdlib>
+#include "random.cuh"
 
 
 //==============================================================================
@@ -29,6 +30,16 @@ struct float3_simple
       return float3_simple(x - other.x, y - other.y, z - other.z);
    }
 
+   __device__ __host__ float3_simple operator*(const float3_simple &other) const
+   {
+      return float3_simple(x * other.x, y * other.y, z * other.z);
+   }
+
+   __device__ __host__ float3_simple operator/(const float3_simple &other) const
+   {
+      return float3_simple(x / other.x, y / other.y, z / other.z);
+   }
+
    __device__ __host__ float3_simple operator*(float t) const { return float3_simple(x * t, y * t, z * t); }
 
    __device__ __host__ float3_simple operator/(float t) const { return float3_simple(x / t, y / t, z / t); }
@@ -38,6 +49,11 @@ struct float3_simple
    __device__ __host__ float length() const { return sqrtf(x * x + y * y + z * z); }
 
    __device__ __host__ float length_squared() const { return x * x + y * y + z * z; }
+
+   __device__ __host__ bool near_zero() const {
+      float s = 1e-8;
+      return (fabsf(x) < s) && (fabsf(y) < s) && (fabsf(z) < s);
+   }
 };
 
 __device__ __host__ float3_simple operator*(float t, const float3_simple &v) { return v * t; }
@@ -66,3 +82,66 @@ __device__ __host__ float3_simple min(const float3_simple &a, const float3_simpl
 
 /** Return the absolute of a vector */
 __device__ __host__ float3_simple abs(const float3_simple &v) { return { abs(v.x), abs(v.y), abs(v.z) }; }
+
+/** Return the mix of two vectors */
+__device__ __host__ float3_simple mix(const float3_simple &x, const float3_simple &y, const float a) { return { x * (1.0f - a) + y * a }; }
+
+
+
+
+//==============================================================================
+// RANDOM VECTORS AND HEMISHPERE
+//==============================================================================
+
+__device__ __host__ bool interval(float a, float b, float x)
+{
+   return (x >= a) && (x <= b);
+}
+
+
+__device__ float3_simple random_in_unit_sphere(curandState* random_state)
+{
+   float u = (float)random_float(random_state);
+   float v = (float)random_float(random_state);
+   float w = (float)random_float(random_state);
+
+   float theta = u * 2.0f * M_PI;
+   float phi = acosf(2.0f * v - 1.0f);
+   
+   float r = powf(w, 1.0f / 3.0f); 
+
+   float sin_phi, cos_phi;
+   __sincosf(phi, &sin_phi, &cos_phi);
+
+   float3_simple p;
+   p.x = r * sin_phi * cosf(theta);
+   p.y = r * sin_phi * sinf(theta);
+   p.z = r * cos_phi;
+
+   return p;
+}
+
+// __device__ float3_simple random_in_unit_sphere(curandState* random_state)
+// {
+//    while (true) {
+//       float x = random_float(random_state) * 2.0f - 1.0f;
+//       float y = random_float(random_state) * 2.0f - 1.0f;
+//       float z = random_float(random_state) * 2.0f - 1.0f;
+   
+//       float3_simple p = { x, y, z };
+//       float l = p.length_squared();
+   
+//       if (interval(1e-160, 1, l))
+//          continue;
+//       return p;
+//    }
+// }
+
+__device__ float3_simple random_in_hemisphere(float3_simple normal, curandState* random_state)
+{
+   float3_simple in_unit_sphere = random_in_unit_sphere(random_state);
+   if (dot(in_unit_sphere, normal) > 0.0)
+      return in_unit_sphere;
+   else
+      return -in_unit_sphere;
+}

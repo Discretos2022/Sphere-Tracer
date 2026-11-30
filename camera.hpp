@@ -17,7 +17,7 @@ class Camera
         double vfov = 35.0;
         // Vec3 lookfrom = Vec3(-1, 2, 5);
         // Vec3 lookat = Vec3(-2, -0.5, -1);
-        Vec3 lookfrom = Vec3(10, 5, 10);
+        Vec3 lookfrom = Vec3(10, 1, 10);
         Vec3 lookat = Vec3(0, 0, 0);
         Vec3 vup = Vec3(0, 1, 0);
 
@@ -35,8 +35,25 @@ class Camera
 
             renderPixels(image.data(), width, height, camera_center.x(), camera_center.y(), camera_center.z(),
           pixel00_loc.x(), pixel00_loc.y(), pixel00_loc.z(), pixel_delta_u.x(), pixel_delta_u.y(), pixel_delta_u.z(),
-          pixel_delta_v.x(), pixel_delta_v.y(), pixel_delta_v.z(), 1, 5);
+          pixel_delta_v.x(), pixel_delta_v.y(), pixel_delta_v.z(), samples_per_pixels, max_depth);
 
+        }
+
+
+        void change_position(Vec3 position)
+        {
+            lookfrom = position;
+            this->initialize();
+        }
+
+        void set_samples_per_pixels(int samples_per_pixels)
+        {
+            this->samples_per_pixels = samples_per_pixels;
+        }
+
+        void set_max_depth(int max_depth)
+        {
+            this->max_depth = max_depth;
         }
 
 
@@ -48,6 +65,9 @@ class Camera
         Vec3 pixel_delta_u;
         Vec3 pixel_delta_v;
         Vec3 u, v, w;
+
+        int samples_per_pixels = 1024;
+        int max_depth = 5;
 
 
         void initialize()

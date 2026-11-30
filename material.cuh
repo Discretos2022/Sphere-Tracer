@@ -10,6 +10,7 @@ enum class MaterialType : uint8_t
     CONSTANT,
     NORMAL,
     LAMBERTIAN,
+    CLOUD,
 
 };
 
