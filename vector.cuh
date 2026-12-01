@@ -6,6 +6,79 @@
 
 
 //==============================================================================
+// VECTOR 2D STRUCTURE AND FUNCTIONS
+//==============================================================================
+
+/**
+ * Simple 2D vector structure optimized for CUDA
+ * Provides basic vector operations for ray tracing computations
+ */
+
+struct float2_simple
+{
+   float x, y;
+   __device__ __host__ float2_simple() : x(0), y(0) {}
+   __device__ __host__ float2_simple(float x_, float y_) : x(x_), y(y_) {}
+
+   __device__ __host__ float2_simple operator+(const float2_simple &other) const
+   {
+      return float2_simple(x + other.x, y + other.y);
+   }
+
+   __device__ __host__ float2_simple operator-(const float2_simple &other) const
+   {
+      return float2_simple(x - other.x, y - other.y);
+   }
+
+   __device__ __host__ float2_simple operator*(const float2_simple &other) const
+   {
+      return float2_simple(x * other.x, y * other.y);
+   }
+
+   __device__ __host__ float2_simple operator/(const float2_simple &other) const
+   {
+      return float2_simple(x / other.x, y / other.y);
+   }
+
+   __device__ __host__ float2_simple operator*(float t) const { return float2_simple(x * t, y * t); }
+
+   __device__ __host__ float2_simple operator/(float t) const { return float2_simple(x / t, y / t); }
+
+   __device__ __host__ float2_simple operator-() const { return float2_simple(-x, -y); }
+
+   __device__ __host__ float length() const { return sqrtf(x * x + y * y); }
+
+   __device__ __host__ float length_squared() const { return x * x + y * y; }
+
+   __device__ __host__ bool near_zero() const {
+      float s = 1e-8;
+      return (fabsf(x) < s) && (fabsf(y) < s);
+   }
+};
+
+__device__ __host__ float2_simple operator*(float t, const float2_simple &v) { return v * t; }
+
+/** Compute dot product of two vectors */
+__device__ __host__ float dot(const float2_simple &a, const float2_simple &b)
+{
+   return a.x * b.x + a.y * b.y;
+}
+
+/** Normalize a vector to unit length */
+__device__ __host__ float2_simple unit_vector(const float2_simple &v) { return v / v.length(); }
+
+/** Return the maximum of two vectors */
+__device__ __host__ float2_simple max(const float2_simple &a, const float2_simple &b) { return { max(a.x, b.x), max(a.y, b.y) }; }
+
+/** Return the minimum of two vectors */
+__device__ __host__ float2_simple min(const float2_simple &a, const float2_simple &b) { return { min(a.x, b.x), min(a.y, b.y) }; }
+
+/** Return the absolute of a vector */
+__device__ __host__ float2_simple abs(const float2_simple &v) { return { abs(v.x), abs(v.y) }; }
+
+
+
+//==============================================================================
 // VECTOR 3D STRUCTURE AND FUNCTIONS
 //==============================================================================
 
@@ -40,8 +113,12 @@ struct float3_simple
       return float3_simple(x / other.x, y / other.y, z / other.z);
    }
 
-   __device__ __host__ float3_simple operator*(float t) const { return float3_simple(x * t, y * t, z * t); }
+   __device__ __host__ float3_simple operator+(float t) const { return float3_simple(x + t, y + t, z + t); }
 
+   __device__ __host__ float3_simple operator-(float t) const { return float3_simple(x - t, y - t, z - t); }
+   
+   __device__ __host__ float3_simple operator*(float t) const { return float3_simple(x * t, y * t, z * t); }
+   
    __device__ __host__ float3_simple operator/(float t) const { return float3_simple(x / t, y / t, z / t); }
 
    __device__ __host__ float3_simple operator-() const { return float3_simple(-x, -y, -z); }
@@ -54,6 +131,14 @@ struct float3_simple
       float s = 1e-8;
       return (fabsf(x) < s) && (fabsf(y) < s) && (fabsf(z) < s);
    }
+
+   __device__ __host__ float2_simple xy() { return { x, y }; }
+   __device__ __host__ float2_simple xz() { return { x, z }; }
+   __device__ __host__ float2_simple yx() { return { y, x }; }
+   __device__ __host__ float2_simple yz() { return { y, z }; }
+   __device__ __host__ float2_simple zx() { return { z, x }; }
+   __device__ __host__ float2_simple zy() { return { z, y }; }
+
 };
 
 __device__ __host__ float3_simple operator*(float t, const float3_simple &v) { return v * t; }

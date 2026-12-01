@@ -49,6 +49,11 @@ int main()
 
     camera.render(image);
 
+    float SENSITIVITY = 0.5f;
+
+    float FAST_SAMPLES_PER_PIXELS = 1.0f;
+    float FAST_MAX_DEPTH = 3.0f;
+
     while (running) {
         
         SDL_Event event;
@@ -69,17 +74,49 @@ int main()
 
             if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_UP)
             {
-                camera.set_samples_per_pixels(16);
-                camera.set_max_depth(2);
-                camera.change_position(camera.lookfrom + Vec3{0,0.1f,0});
+                camera.set_samples_per_pixels(FAST_SAMPLES_PER_PIXELS);
+                camera.set_max_depth(FAST_MAX_DEPTH);
+                camera.move(-Vec3{0,0,SENSITIVITY});
                 camera.render(image);
             }
 
             if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_DOWN)
             {
-                camera.set_samples_per_pixels(16);
-                camera.set_max_depth(2);
-                camera.change_position(camera.lookfrom - Vec3{0,0.1f,0});
+                camera.set_samples_per_pixels(FAST_SAMPLES_PER_PIXELS);
+                camera.set_max_depth(FAST_MAX_DEPTH);
+                camera.move(Vec3{0,0,SENSITIVITY});
+                camera.render(image);
+            }
+
+            if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_LEFT)
+            {
+                camera.set_samples_per_pixels(FAST_SAMPLES_PER_PIXELS);
+                camera.set_max_depth(FAST_MAX_DEPTH);
+                camera.move(-Vec3{SENSITIVITY,0,0});
+                camera.render(image);
+            }
+
+            if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_RIGHT)
+            {
+                camera.set_samples_per_pixels(FAST_SAMPLES_PER_PIXELS);
+                camera.set_max_depth(FAST_MAX_DEPTH);
+                camera.move(Vec3{SENSITIVITY,0,0});
+                camera.render(image);
+            }
+
+            if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_w)
+            {
+                camera.set_samples_per_pixels(FAST_SAMPLES_PER_PIXELS);
+                camera.set_max_depth(FAST_MAX_DEPTH);
+                camera.move(Vec3{0,SENSITIVITY,0});
+                camera.render(image);
+            }
+
+            if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_s)
+            {
+                camera.set_samples_per_pixels(FAST_SAMPLES_PER_PIXELS);
+                camera.set_max_depth(FAST_MAX_DEPTH);
+                camera.move(-Vec3{0,SENSITIVITY,0});
                 camera.render(image);
             }
 

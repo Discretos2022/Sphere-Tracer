@@ -7,6 +7,7 @@
 #include "enum.cuh"
 #include "vector.cuh"
 #include "material.cuh"
+#include "math_utils.cuh"
 
 
 //==============================================================================
@@ -45,16 +46,16 @@ __device__ __host__ inline float3_simple normal_to_color(const float3_simple &n)
 
 
 /** Return the SDF value with a sphere */
-__device__ __host__ inline float sdf_sphere(float3_simple p, float3_simple center, float radius)
+__device__ __host__ inline float sdf_sphere(float3_simple p, float radius)
 { 
-   float3_simple v = center - p;
-   return v.length() - radius;
+   // float3_simple v = center - p;
+   return p.length() - radius;
 }
 
 /** Return the SDF value with a box */
-__device__ __host__ inline float sdf_box(float3_simple p, float3_simple center, float3_simple size)
+__device__ __host__ inline float sdf_box(float3_simple p, float3_simple size)
 { 
-   float3_simple offset = abs(p - center) - size;
+   float3_simple offset = abs(p) - size;
 
    float unsigned_dst = max(offset, {0, 0, 0}).length();
 
@@ -64,6 +65,59 @@ __device__ __host__ inline float sdf_box(float3_simple p, float3_simple center, 
    float dst_inside_box = max(m.z, max_1);
 
    return unsigned_dst + dst_inside_box;
+}
+
+/** Return the SDF value with a torus */
+__device__ __host__ inline float sdf_torus(float3_simple p, float2_simple t)
+{
+   float2_simple q = float2_simple{ p.xz().length() - t.x, p.y };
+   return q.length() - t.y;
+}
+
+__device__ __host__ inline float sdf_box_frame(float3_simple p, float3_simple size, float e)
+{
+   p = abs(p) - size;
+   float3_simple q = abs(p + e) - e;
+   return min(min(
+      max({ p.x, q.y, q.z }, {}).length() + min(max(p.x, max(q.y, q.z)), 0.0f),
+      max({ q.x, p.y, q.z }, {}).length() + min(max(q.x, max(p.y, q.z)), 0.0f)),
+      max({ q.x, q.y, p.z }, {}).length() + min(max(q.x, max(q.y, p.z)), 0.0f)
+   );
+}
+
+__device__ __host__ inline float sdf_cylinder(float3_simple p, float2_simple h)
+{
+   float2_simple d = abs(float2_simple{ p.xz().length(), p.y }) - h;
+   return min(max(d.x, d.y), 0.0f) + max(d, {}).length();
+}
+
+__device__ __host__ inline float sdf_pyramide(float3_simple p, float h)
+{
+
+   float m2 = h*h + 0.25;
+    
+   p.x = abs(p.x);
+   p.z = abs(p.z);
+
+   if (p.z > p.x)
+   {
+      float x = p.x;
+      p.x = p.z;
+      p.z = x;
+   }
+
+   p.x -= 0.5f;
+   p.z -= 0.5f;
+
+   float3_simple q = { p.z, h * p.y - 0.5f * p.x, h * p.x + 0.5f * p.y };
+   float s = max(-q.x, 0.0f);
+   float t = clamp( (q.y - 0.5f * p.z) / (m2 + 0.25f), 0.0f, 1.0f );
+   float a = m2 * (q.x + s) * (q.x + s) + q.y * q.y;
+   float b = m2 * (q.x + 0.5f * t) * (q.x + 0.5f * t) + (q.y - m2 * t) * (q.y - m2 * t);
+      
+   float d2 = min(q.y, -q.x * m2 - q.y * 0.5f) > 0.0 ? 0.0 : min(a, b);
+   return sqrt( (d2 + q.z * q.z) / m2 ) * sign(max(q.z, -p.y));
+
 }
 
 /** Return the max value */
@@ -91,6 +145,7 @@ __device__ __host__ inline float smooth_min(float a, float b, float k)
  */
 struct object_simple
 {
+
    GeometryType type;
    float3_simple center;
    
@@ -100,17 +155,42 @@ struct object_simple
    // Box
    float3_simple size;
 
+   // Torus
+   float2_simple t;
+
+   // Box Frame
+   float e;
+
+   // Cylinder, Pyramide
+   float h;
+
+   // Cylinder
+   float l;
+
    material_simple material;
+
    
    __device__ __host__ float signed_distance(float3_simple p) const
    { 
       switch (type)
       {
          case GeometryType::SPHERE:
-            return sdf_sphere(p, center, radius);
+            return sdf_sphere(p - center, radius);
 
          case GeometryType::BOX:
-            return sdf_box(p, center, size);
+            return sdf_box(p - center, size);
+
+         case GeometryType::TORUS:
+            return sdf_torus(p - center, t);
+
+         case GeometryType::BOX_FRAME:
+            return sdf_box_frame(p - center, size, e);
+
+         case GeometryType::CYLINDER:
+            return sdf_cylinder(p - center, { h, l });
+
+         case GeometryType::PYRAMIDE:
+            return sdf_pyramide(p - center, h);
 
       }
 
@@ -122,10 +202,13 @@ struct object_simple
       switch (type)
       {
          case GeometryType::SPHERE:
-            return fmaxf(0.0f, -sdf_sphere(p, center, radius) / radius) / 2;
+            return fmaxf(0.0f, -sdf_sphere(p - center, radius) / radius) / 2;
 
          case GeometryType::BOX:
-            return fmaxf(0.0f, -sdf_box(p, center, size)) / 2;
+            return fmaxf(0.0f, -sdf_box(p - center, size)) / 2;
+
+         case GeometryType::TORUS:
+            return fmaxf(0.0f, -sdf_torus(p - center, t)) / 2;
 
       }
 
@@ -136,12 +219,76 @@ struct object_simple
 
 __device__ __host__ inline object_simple create_sphere(float3_simple center, float radius, material_simple material)
 {
-   return object_simple{ GeometryType::SPHERE, center, radius, {}, material };
+
+   object_simple object; 
+   object.type = GeometryType::SPHERE;
+   object.center = center;
+   object.radius = radius;
+   object.material = material;
+
+   return object;
 }
 
 __device__ __host__ inline object_simple create_box(float3_simple center, float3_simple size, material_simple material)
 {
-   return object_simple{ GeometryType::BOX, center, 0, size, material };
+
+   object_simple object;
+   object.type = GeometryType::BOX;
+   object.center = center;
+   object.size = size;
+   object.material = material;
+
+   return object;
+}
+
+__device__ __host__ inline object_simple create_torus(float3_simple center, float2_simple t, material_simple material)
+{
+
+   object_simple object;
+   object.type = GeometryType::TORUS;
+   object.center = center;
+   object.t = t;
+   object.material = material;
+
+   return object;
+}
+
+__device__ __host__ inline object_simple create_box_frame(float3_simple center, float3_simple size, float e, material_simple material)
+{
+
+   object_simple object;
+   object.type = GeometryType::BOX_FRAME;
+   object.center = center;
+   object.size = size;
+   object.e = e;
+   object.material = material;
+
+   return object;
+}
+
+__device__ __host__ inline object_simple create_cylinder(float3_simple center, float h, float l, material_simple material)
+{
+
+   object_simple object;
+   object.type = GeometryType::CYLINDER;
+   object.center = center;
+   object.h = h;
+   object.l = l;
+   object.material = material;
+
+   return object;
+}
+
+__device__ __host__ inline object_simple create_pyramide(float3_simple center, float h, material_simple material)
+{
+
+   object_simple object;
+   object.type = GeometryType::PYRAMIDE;
+   object.center = center;
+   object.h = h;
+   object.material = material;
+
+   return object;
 }
 
 

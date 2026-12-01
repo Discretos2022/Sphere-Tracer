@@ -17,7 +17,7 @@ class Camera
         double vfov = 35.0;
         // Vec3 lookfrom = Vec3(-1, 2, 5);
         // Vec3 lookat = Vec3(-2, -0.5, -1);
-        Vec3 lookfrom = Vec3(10, 1, 10);
+        Vec3 lookfrom = Vec3(20, 4, 20);
         Vec3 lookat = Vec3(0, 0, 0);
         Vec3 vup = Vec3(0, 1, 0);
 
@@ -43,6 +43,13 @@ class Camera
         void change_position(Vec3 position)
         {
             lookfrom = position;
+            this->initialize();
+        }
+
+        void move(Vec3 offset)
+        {
+            lookfrom += offset;
+            lookat += offset;
             this->initialize();
         }
 

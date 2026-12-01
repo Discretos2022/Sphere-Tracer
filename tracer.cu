@@ -90,7 +90,7 @@ __device__ ray_march_result ray_march(object_simple* objects, int object_index, 
         point = ray.orig + unit_vector(ray.dir) * t;
 
         // Exit of the volume
-        if (objects[object_index].signed_distance(point) > 1.0f)
+        if (objects[object_index].signed_distance(point) > 0.0f)
             break;
 
         float density = objects[object_index].density(point);
@@ -119,7 +119,6 @@ __device__ float3_simple get_sky_color(ray_simple ray)
     float t = 0.5f * (unit_direction.y + 1.0f);
 
     return (1.0f - t) * float3_simple{ 1, 1, 1 } + t * float3_simple{ 0.5, 0.7, 1 };
-
 }
 
 
@@ -136,20 +135,22 @@ __device__ float3_simple get_color(object_simple* objects, int length, ray_simpl
         
         sphere_march_result r = sphere_march(objects, length, ray, max_travel);
 
-        if (r.object_index == -1)
-            return mix(get_sky_color(ray), global_volume_color, global_opacity);
-            // return get_sky_color(ray);
+        if (r.object_index == -1){
+            float3_simple attenuation = global_attenuation * get_sky_color(ray);
+            return mix(attenuation, global_volume_color, global_opacity);
+        }
 
         object_simple object = objects[r.object_index];
         
         switch (object.material.type) {
 
             case MaterialType::CONSTANT: {
-                return object.material.color;
+                return mix(object.material.color, global_volume_color, global_opacity);
             }
 
             case MaterialType::NORMAL:{
-                return 0.5f * (r.normal + float3_simple{1, 1, 1});
+                float3_simple color = 0.5f * (r.normal + float3_simple{1, 1, 1});
+                return mix(color, global_volume_color, global_opacity);
             }
 
             case MaterialType::LAMBERTIAN: {
@@ -163,11 +164,11 @@ __device__ float3_simple get_color(object_simple* objects, int length, ray_simpl
                 float3_simple attenuation = object.material.color;
 
                 if (scattered.dir.length_squared() == 0.0)
-                    return attenuation;
+                    return mix(attenuation, global_volume_color, global_opacity); // return attenuation;
 
+                global_attenuation = global_attenuation * attenuation;
 
                 ray = scattered;
-
 
                 break;
             }
@@ -180,7 +181,7 @@ __device__ float3_simple get_color(object_simple* objects, int length, ray_simpl
                 global_volume_color = global_volume_color + ray_result.color * ray_result.opacity * (1.0f - global_opacity);
                 global_opacity = global_opacity + ray_result.opacity * (1.0 - global_opacity);
 
-                ray_simple new_ray = ray_simple{ ray_result.point + unit_vector(ray_result.ray.dir) * 0.01f, ray_result.ray.dir };
+                ray_simple new_ray = ray_simple{ ray_result.point, ray_result.ray.dir };
                 ray = new_ray;
 
                 break;
@@ -230,22 +231,32 @@ __global__ void renderKernel(unsigned char *image, int width, int height, int sa
 
     material_simple cloud = material_simple{ MaterialType::CLOUD, {0.4,0.4,0.4} };
 
-    material_simple lambertian = material_simple{ MaterialType::LAMBERTIAN, {0.7,0.7,0.7} };
-
+    
     material_simple ground = material_simple{ MaterialType::LAMBERTIAN, {0.0,0.5,0.0} };
+    material_simple sun = material_simple{ MaterialType::CONSTANT, {10,10,10} };
+    
+    material_simple lamber_blue = material_simple{ MaterialType::LAMBERTIAN, {0.0f,0.3f,4.0f} };
+    material_simple lamber_yellow = material_simple{ MaterialType::LAMBERTIAN, {1.0,1.0f,0.0f} };
+    material_simple lambertian_gray = material_simple{ MaterialType::LAMBERTIAN, {0.7,0.7,0.7} };
+
 
 
     // Create world
-    const int length = 3;
+    const int length = 9;
     object_simple objects[length] =
     {
-        //create_sphere({-3, -3, -10}, 4, cloud),
-        // create_sphere({-3, -3, -5}, 1, normal),
-        // create_sphere({-10, -3, -5}, 5, normal),
-        
+        // create_sphere({-10, 15, -10}, 2, sun),
         create_box({0, -1, 0}, {100, 1, 100}, ground),
         create_sphere({0, 1, 0}, 1, normal),
         create_box({-10, 4, -5}, {3, 3, 3}, cloud),
+        create_torus({4, 1, 0}, {0.70f, 0.2f}, normal),
+        create_sphere({4, 4, -3}, 2, cloud),
+
+        create_box({-40, 10, -80}, {8, 8, 8}, normal),
+
+        create_box_frame({-2, 1, 7}, {1, 1, 1}, 0.2f, lamber_blue),
+        create_cylinder({12, 0, 4}, 1, 2, lamber_yellow),
+        create_pyramide({8, 0, 12}, 2, sun),
     };
 
 
@@ -260,7 +271,7 @@ __global__ void renderKernel(unsigned char *image, int width, int height, int sa
 
     float3_simple pixel_color(0, 0, 0);
 
-    float MAX_TRAVEL = 100;
+    float MAX_TRAVEL = 10000;
 
 
     float3_simple mean_color(0, 0, 0);
@@ -274,7 +285,7 @@ __global__ void renderKernel(unsigned char *image, int width, int height, int sa
         float3_simple ray_direction = pixel_center - camera_center;
         ray_simple ray(camera_center, unit_vector(ray_direction));
 
-        mean_color = mean_color + get_color(objects, length, ray, MAX_TRAVEL, max_depth, 0.1f, local_rand_state); // sphere_march(objects, length, ray, MAX_TRAVEL, max_depth, local_rand_state);
+        mean_color = mean_color + get_color(objects, length, ray, MAX_TRAVEL, max_depth, 0.1f, local_rand_state);
 
     }
 
