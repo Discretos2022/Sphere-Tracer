@@ -11,6 +11,7 @@ enum class MaterialType : uint8_t
     NORMAL,
     LAMBERTIAN,
     CLOUD,
+    SUPER_CLOUD,
 
 };
 
@@ -22,4 +23,65 @@ struct material_simple
     MaterialType type;
     float3_simple color;
 
+    // CLOUD, SUPER_CLOUD
+    float absorption;
+
+    // SUPER_CLOUD
+    float scattering;
+
 };
+
+
+
+
+__device__ __host__ inline material_simple create_constant_material(float3_simple color)
+{
+
+   material_simple material;
+   material.type = MaterialType::CONSTANT;
+   material.color = color;
+
+   return material;
+}
+
+__device__ __host__ inline material_simple create_normal_material()
+{
+
+   material_simple material;
+   material.type = MaterialType::NORMAL;
+
+   return material;
+}
+
+__device__ __host__ inline material_simple create_lambertian_material(float3_simple color)
+{
+
+   material_simple material;
+   material.type = MaterialType::LAMBERTIAN;
+   material.color = color;
+
+   return material;
+}
+
+__device__ __host__ inline material_simple create_cloud_material(float3_simple color, float absorption)
+{
+
+   material_simple material;
+   material.type = MaterialType::CLOUD;
+   material.color = color;
+   material.absorption = absorption;
+
+   return material;
+}
+
+__device__ __host__ inline material_simple create_super_cloud_material(float3_simple color, float absorption, float scattering)
+{
+
+   material_simple material;
+   material.type = MaterialType::SUPER_CLOUD;
+   material.color = color;
+   material.absorption = absorption;
+   material.scattering = scattering;
+
+   return material;
+}

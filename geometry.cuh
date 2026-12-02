@@ -8,6 +8,7 @@
 #include "vector.cuh"
 #include "material.cuh"
 #include "math_utils.cuh"
+#include "noise.cuh"
 
 
 //==============================================================================
@@ -199,17 +200,25 @@ struct object_simple
 
    __device__ __host__ float density(float3_simple p) const
    { 
-      switch (type)
+      if (material.type == MaterialType::CLOUD)
       {
-         case GeometryType::SPHERE:
-            return fmaxf(0.0f, -sdf_sphere(p - center, radius) / radius) / 2;
-
-         case GeometryType::BOX:
-            return fmaxf(0.0f, -sdf_box(p - center, size)) / 2;
-
-         case GeometryType::TORUS:
-            return fmaxf(0.0f, -sdf_torus(p - center, t)) / 2;
-
+         switch (type)
+         {
+            case GeometryType::SPHERE:
+               return fmaxf(0.0f, -sdf_sphere(p - center, radius) / radius) / 2;
+   
+            case GeometryType::BOX:
+               return fmaxf(0.0f, -sdf_box(p - center, size)) / 2;
+   
+            case GeometryType::TORUS:
+               return fmaxf(0.0f, -sdf_torus(p - center, t)) / 2;
+   
+         }
+      }
+      else if (material.type == MaterialType::SUPER_CLOUD)
+      {
+         noise n = fbm(p / 5, 7);
+         return clamp(n.value, 0.0f, 1.0f);
       }
 
       return 0;

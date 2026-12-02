@@ -7,6 +7,7 @@
 #include "geometry.cuh"
 #include "material.cuh"
 #include "random.cuh"
+#include "noise.cuh"
 
 
 struct sphere_march_result
@@ -74,10 +75,8 @@ __device__ sphere_march_result sphere_march(object_simple* objects, int length, 
 }
 
 
-__device__ ray_march_result ray_march(object_simple* objects, int object_index, ray_simple ray, float step, float max_travel)
+__device__ ray_march_result ray_march(object_simple* objects, int object_index, ray_simple ray, float step, float max_travel, curandState *rand_states)
 {
-
-    float ABSORPTION = 0.01f;
 
     float distance = 0.0f;
 
@@ -95,14 +94,38 @@ __device__ ray_march_result ray_march(object_simple* objects, int object_index, 
 
         float density = objects[object_index].density(point);
 
-        distance += segment_i * density;
-        // distance += density * step;
+        distance += density * step;
 
         segment_i += 1;
 
+        // if (objects[object_index].material.type == MaterialType::SUPER_CLOUD)
+        // {
+
+        //     float scattering = objects[object_index].material.scattering;
+
+        //     float r = random_float(rand_states);
+
+        //     if (r < 0.1f && density > 0.3f)
+        //     {
+        //         ray.dir = random_in_unit_sphere(rand_states);
+
+        //         float absoption = objects[object_index].material.absorption;
+        //         float result = 1.0f - exp(-distance * absoption);
+
+        //         return ray_march_result{
+        //             ray,
+        //             point,
+        //             {objects[object_index].material.color},
+        //             result,
+        //         };
+        //     }
+
+        // }
+
     }
 
-    float result = 1.0f - exp(-distance * ABSORPTION);
+    float absoption = objects[object_index].material.absorption;
+    float result = 1.0f - exp(-distance * absoption);
 
     return ray_march_result{
         ray,
@@ -164,7 +187,7 @@ __device__ float3_simple get_color(object_simple* objects, int length, ray_simpl
                 float3_simple attenuation = object.material.color;
 
                 if (scattered.dir.length_squared() == 0.0)
-                    return mix(attenuation, global_volume_color, global_opacity); // return attenuation;
+                    return mix(attenuation, global_volume_color, global_opacity);
 
                 global_attenuation = global_attenuation * attenuation;
 
@@ -176,13 +199,31 @@ __device__ float3_simple get_color(object_simple* objects, int length, ray_simpl
             case MaterialType::CLOUD: {
 
                 ray = ray_simple{ r.point, ray.dir };
-                ray_march_result ray_result = ray_march(objects, r.object_index, ray, step, max_travel);
+                ray_march_result ray_result = ray_march(objects, r.object_index, ray, step, max_travel, rand_states);
 
                 global_volume_color = global_volume_color + ray_result.color * ray_result.opacity * (1.0f - global_opacity);
                 global_opacity = global_opacity + ray_result.opacity * (1.0 - global_opacity);
 
                 ray_simple new_ray = ray_simple{ ray_result.point, ray_result.ray.dir };
                 ray = new_ray;
+
+                i--;
+
+                break;
+            }
+
+            case MaterialType::SUPER_CLOUD: {
+
+                ray = ray_simple{ r.point, ray.dir };
+                ray_march_result ray_result = ray_march(objects, r.object_index, ray, step, max_travel, rand_states);
+
+                global_volume_color = global_volume_color + ray_result.color * ray_result.opacity * (1.0f - global_opacity);
+                global_opacity = global_opacity + ray_result.opacity * (1.0 - global_opacity);
+
+                ray_simple new_ray = ray_simple{ ray_result.point, ray_result.ray.dir };
+                ray = new_ray;
+
+                i--;
 
                 break;
             }
@@ -221,44 +262,37 @@ __global__ void renderKernel(unsigned char *image, int width, int height, int sa
     }
 
     curandState *local_rand_state = &rand_states[pixel_idx];
-
-
-    material_simple normal = material_simple{ MaterialType::NORMAL, {} };
-
-    material_simple red = material_simple{ MaterialType::CONSTANT, {1,0,0} };
-    material_simple green = material_simple{ MaterialType::CONSTANT, {0,1,0} };
-    material_simple blue = material_simple{ MaterialType::CONSTANT, {0,0,1} };
-
-    material_simple cloud = material_simple{ MaterialType::CLOUD, {0.4,0.4,0.4} };
-
     
-    material_simple ground = material_simple{ MaterialType::LAMBERTIAN, {0.0,0.5,0.0} };
-    material_simple sun = material_simple{ MaterialType::CONSTANT, {10,10,10} };
-    
-    material_simple lamber_blue = material_simple{ MaterialType::LAMBERTIAN, {0.0f,0.3f,4.0f} };
-    material_simple lamber_yellow = material_simple{ MaterialType::LAMBERTIAN, {1.0,1.0f,0.0f} };
-    material_simple lambertian_gray = material_simple{ MaterialType::LAMBERTIAN, {0.7,0.7,0.7} };
-
-
+    material_simple normal = create_normal_material();
+    material_simple cloud = create_cloud_material({0.4f, 0.4f, 0.4f}, 2);
+    material_simple ground = create_lambertian_material({0.0f, 0.5f, 0.0f});
+    material_simple sun = create_lambertian_material({10.0f, 10.0f, 10.0f});
+    material_simple lamber_blue = create_lambertian_material({0.0f, 0.3f, 4.0f});
+    material_simple lamber_yellow = create_lambertian_material({1.0f, 1.0f, 0.0f});
+    material_simple lamber_gray = create_lambertian_material({0.7f, 0.7f, 0.7f});
+    material_simple super_cloud = create_super_cloud_material({0.4f, 0.4f, 0.4f}, 2, 0.01f);
 
     // Create world
-    const int length = 9;
+    const int length = 10;
     object_simple objects[length] =
     {
         // create_sphere({-10, 15, -10}, 2, sun),
         create_box({0, -1, 0}, {100, 1, 100}, ground),
         create_sphere({0, 1, 0}, 1, normal),
+
         create_box({-10, 4, -5}, {3, 3, 3}, cloud),
-        create_torus({4, 1, 0}, {0.70f, 0.2f}, normal),
         create_sphere({4, 4, -3}, 2, cloud),
 
+        create_torus({4, 1, 0}, {0.70f, 0.2f}, normal),
+        
         create_box({-40, 10, -80}, {8, 8, 8}, normal),
 
         create_box_frame({-2, 1, 7}, {1, 1, 1}, 0.2f, lamber_blue),
         create_cylinder({12, 0, 4}, 1, 2, lamber_yellow),
         create_pyramide({8, 0, 12}, 2, sun),
-    };
 
+        create_box({0, 20, 0}, {100, 1, 100}, super_cloud),
+    };
 
 
 

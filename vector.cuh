@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdlib>
 #include "random.cuh"
+#include "math_utils.cuh"
 
 
 //==============================================================================
@@ -76,6 +77,12 @@ __device__ __host__ float2_simple min(const float2_simple &a, const float2_simpl
 /** Return the absolute of a vector */
 __device__ __host__ float2_simple abs(const float2_simple &v) { return { abs(v.x), abs(v.y) }; }
 
+/** Return the rounded values of a vector */
+__device__ __host__ float2_simple floor(const float2_simple &v) { return { floor(v.x), floor(v.y) }; }
+
+/** Return the decimal values of a vector */
+__device__ __host__ float2_simple fract(const float2_simple &v) { return { fract(v.x), fract(v.y) }; }
+
 
 
 //==============================================================================
@@ -143,6 +150,11 @@ struct float3_simple
 
 __device__ __host__ float3_simple operator*(float t, const float3_simple &v) { return v * t; }
 
+__device__ __host__ float3_simple operator+(float t, const float3_simple &v) { return v + t; }
+
+__device__ __host__ float3_simple operator+=(const float3_simple &a, const float3_simple &b) { return a + b; }
+
+
 /** Compute dot product of two vectors */
 __device__ __host__ float dot(const float3_simple &a, const float3_simple &b)
 {
@@ -170,6 +182,12 @@ __device__ __host__ float3_simple abs(const float3_simple &v) { return { abs(v.x
 
 /** Return the mix of two vectors */
 __device__ __host__ float3_simple mix(const float3_simple &x, const float3_simple &y, const float a) { return { x * (1.0f - a) + y * a }; }
+
+/** Return the rounded values of a vector */
+__device__ __host__ float3_simple floor(const float3_simple &v) { return { floor(v.x), floor(v.y), floor(v.z) }; }
+
+/** Return the decimal values of a vector */
+__device__ __host__ float3_simple fract(const float3_simple &v) { return { fract(v.x), fract(v.y), fract(v.z) }; }
 
 
 
