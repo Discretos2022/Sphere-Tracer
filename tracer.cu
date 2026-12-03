@@ -8,6 +8,7 @@
 #include "material.cuh"
 #include "random.cuh"
 #include "noise.cuh"
+#include "scene.cuh"
 
 
 struct sphere_march_result
@@ -75,12 +76,46 @@ __device__ sphere_march_result sphere_march(object_simple* objects, int length, 
 }
 
 
-__device__ ray_march_result ray_march(object_simple* objects, int object_index, ray_simple ray, float step, float max_travel, curandState *rand_states)
+__device__ float light_ray(object_simple* objects, int length, int light_index, int volume_index, ray_simple ray, float step, float max_travel)
 {
 
     float distance = 0.0f;
 
     float3_simple point = ray.orig;
+
+    int segment_i = 1;
+    for (float t = step; t < max_travel; t += step)
+    {
+
+        point = ray.orig + unit_vector(ray.dir) * t;
+
+        // Exit of the volume
+        if (objects[volume_index].signed_distance(point) > 0.0f)
+            break;
+
+        float density = objects[volume_index].density(point);
+
+        distance += density * step;
+
+        segment_i += 1;
+    }
+
+    float absoption = objects[volume_index].material.absorption;
+    float transmittance = exp(-distance * absoption);
+
+    return transmittance;
+}
+
+
+__device__ ray_march_result ray_march(object_simple* objects, int length, int object_index, ray_simple ray, float step, float max_travel, curandState *rand_states)
+{
+
+    float distance = 0.0f;
+
+    float3_simple point = ray.orig;
+
+    float3_simple light_color = {0.2f, 0.2f, 0.2f}; // objects[object_index].material.color;
+    float transmittance = 1.0f;
 
     int segment_i = 1;
     for (float t = step; t < max_travel; t += step)
@@ -98,29 +133,29 @@ __device__ ray_march_result ray_march(object_simple* objects, int object_index, 
 
         segment_i += 1;
 
-        // if (objects[object_index].material.type == MaterialType::SUPER_CLOUD)
-        // {
+        if (objects[object_index].material.type == MaterialType::SUPER_CLOUD)
+        {
+            
+            for (int i = 0; i < length; i++) {
 
-        //     float scattering = objects[object_index].material.scattering;
+                if (objects[i].material.type == MaterialType::LIGHT)
+                {
+                    float3_simple to_the_light = objects[i].center - point;
+                    ray_simple ray_to_the_light = ray_simple{ point, unit_vector(to_the_light) };
 
-        //     float r = random_float(rand_states);
+                    float local_transmittance = light_ray(objects, length, i, object_index, ray_to_the_light, step * 2, max_travel);
 
-        //     if (r < 0.1f && density > 0.3f)
-        //     {
-        //         ray.dir = random_in_unit_sphere(rand_states);
+                    light_color = light_color + objects[i].material.color * local_transmittance * density * step * transmittance * objects[object_index].material.absorption;
 
-        //         float absoption = objects[object_index].material.absorption;
-        //         float result = 1.0f - exp(-distance * absoption);
+                    // light_color *= light_ray(objects, length, i, object_index, ray_to_the_light, step, max_travel);
 
-        //         return ray_march_result{
-        //             ray,
-        //             point,
-        //             {objects[object_index].material.color},
-        //             result,
-        //         };
-        //     }
+                }
+            
+            }
 
-        // }
+            transmittance *= exp(-density * step * objects[object_index].material.absorption);
+
+        }
 
     }
 
@@ -130,7 +165,7 @@ __device__ ray_march_result ray_march(object_simple* objects, int object_index, 
     return ray_march_result{
         ray,
         point,
-        {objects[object_index].material.color},
+        light_color,
         result,
     };
 }
@@ -167,6 +202,7 @@ __device__ float3_simple get_color(object_simple* objects, int length, ray_simpl
         
         switch (object.material.type) {
 
+            case MaterialType::LIGHT:
             case MaterialType::CONSTANT: {
                 return mix(object.material.color, global_volume_color, global_opacity);
             }
@@ -199,7 +235,7 @@ __device__ float3_simple get_color(object_simple* objects, int length, ray_simpl
             case MaterialType::CLOUD: {
 
                 ray = ray_simple{ r.point, ray.dir };
-                ray_march_result ray_result = ray_march(objects, r.object_index, ray, step, max_travel, rand_states);
+                ray_march_result ray_result = ray_march(objects, length, r.object_index, ray, step, max_travel, rand_states);
 
                 global_volume_color = global_volume_color + ray_result.color * ray_result.opacity * (1.0f - global_opacity);
                 global_opacity = global_opacity + ray_result.opacity * (1.0 - global_opacity);
@@ -215,10 +251,12 @@ __device__ float3_simple get_color(object_simple* objects, int length, ray_simpl
             case MaterialType::SUPER_CLOUD: {
 
                 ray = ray_simple{ r.point, ray.dir };
-                ray_march_result ray_result = ray_march(objects, r.object_index, ray, step, max_travel, rand_states);
+                ray_march_result ray_result = ray_march(objects, length, r.object_index, ray, step, max_travel, rand_states);
 
                 global_volume_color = global_volume_color + ray_result.color * ray_result.opacity * (1.0f - global_opacity);
                 global_opacity = global_opacity + ray_result.opacity * (1.0 - global_opacity);
+
+                if (global_opacity > 0.99f) return global_volume_color;
 
                 ray_simple new_ray = ray_simple{ ray_result.point, ray_result.ray.dir };
                 ray = new_ray;
@@ -262,38 +300,11 @@ __global__ void renderKernel(unsigned char *image, int width, int height, int sa
     }
 
     curandState *local_rand_state = &rand_states[pixel_idx];
-    
-    material_simple normal = create_normal_material();
-    material_simple cloud = create_cloud_material({0.4f, 0.4f, 0.4f}, 2);
-    material_simple ground = create_lambertian_material({0.0f, 0.5f, 0.0f});
-    material_simple sun = create_lambertian_material({10.0f, 10.0f, 10.0f});
-    material_simple lamber_blue = create_lambertian_material({0.0f, 0.3f, 4.0f});
-    material_simple lamber_yellow = create_lambertian_material({1.0f, 1.0f, 0.0f});
-    material_simple lamber_gray = create_lambertian_material({0.7f, 0.7f, 0.7f});
-    material_simple super_cloud = create_super_cloud_material({0.4f, 0.4f, 0.4f}, 2, 0.01f);
 
-    // Create world
-    const int length = 10;
-    object_simple objects[length] =
-    {
-        // create_sphere({-10, 15, -10}, 2, sun),
-        create_box({0, -1, 0}, {100, 1, 100}, ground),
-        create_sphere({0, 1, 0}, 1, normal),
 
-        create_box({-10, 4, -5}, {3, 3, 3}, cloud),
-        create_sphere({4, 4, -3}, 2, cloud),
-
-        create_torus({4, 1, 0}, {0.70f, 0.2f}, normal),
-        
-        create_box({-40, 10, -80}, {8, 8, 8}, normal),
-
-        create_box_frame({-2, 1, 7}, {1, 1, 1}, 0.2f, lamber_blue),
-        create_cylinder({12, 0, 4}, 1, 2, lamber_yellow),
-        create_pyramide({8, 0, 12}, 2, sun),
-
-        create_box({0, 20, 0}, {100, 1, 100}, super_cloud),
-    };
-
+    const int MAX_OBJECTS = 100;
+    object_simple objects[MAX_OBJECTS];
+    int length = build_scene_3(objects);
 
 
     // Convert parameters to float3_simple

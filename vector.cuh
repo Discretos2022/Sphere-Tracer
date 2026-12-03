@@ -154,6 +154,8 @@ __device__ __host__ float3_simple operator+(float t, const float3_simple &v) { r
 
 __device__ __host__ float3_simple operator+=(const float3_simple &a, const float3_simple &b) { return a + b; }
 
+__device__ __host__ float3_simple operator*=(const float3_simple &a, const float3_simple &b) { return a * b; }
+
 
 /** Compute dot product of two vectors */
 __device__ __host__ float dot(const float3_simple &a, const float3_simple &b)

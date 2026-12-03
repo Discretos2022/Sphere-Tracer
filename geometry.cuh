@@ -217,8 +217,32 @@ struct object_simple
       }
       else if (material.type == MaterialType::SUPER_CLOUD)
       {
-         noise n = fbm(p / 5, 7);
-         return clamp(n.value, 0.0f, 1.0f);
+
+         noise n = fbm(p / 20, 10);
+
+         float density_geometry = 0.0f;
+
+         switch (type)
+         {
+            case GeometryType::SPHERE:{
+               density_geometry = fmaxf(0.0f, -sdf_sphere(p - center, radius)) / radius;
+               // printf("%f\n", density_geometry);
+               break;
+            }
+   
+            case GeometryType::BOX:{
+               density_geometry = fmaxf(0.0f, -sdf_box(p - center, size)) / 2;
+               break;
+            }
+   
+            case GeometryType::TORUS:{
+               density_geometry = fmaxf(0.0f, sdf_torus(p - center, t)) / 2;
+               break;
+            }
+   
+         }
+
+         return density_geometry * clamp(n.value, 0.0f, 1.0f);
       }
 
       return 0;

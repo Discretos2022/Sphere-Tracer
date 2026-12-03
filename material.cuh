@@ -7,11 +7,12 @@
 enum class MaterialType : uint8_t
 {
 
-    CONSTANT,
-    NORMAL,
-    LAMBERTIAN,
-    CLOUD,
-    SUPER_CLOUD,
+   CONSTANT,
+   NORMAL,
+   LAMBERTIAN,
+   CLOUD,
+   SUPER_CLOUD,
+   LIGHT,
 
 };
 
@@ -82,6 +83,16 @@ __device__ __host__ inline material_simple create_super_cloud_material(float3_si
    material.color = color;
    material.absorption = absorption;
    material.scattering = scattering;
+
+   return material;
+}
+
+__device__ __host__ inline material_simple create_light_material(float3_simple color)
+{
+
+   material_simple material;
+   material.type = MaterialType::LIGHT;
+   material.color = color;
 
    return material;
 }
