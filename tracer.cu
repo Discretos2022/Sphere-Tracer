@@ -114,7 +114,7 @@ __device__ ray_march_result ray_march(object_simple* objects, int length, int ob
 
     float3_simple point = ray.orig;
 
-    float3_simple light_color = {0.2f, 0.2f, 0.2f}; // objects[object_index].material.color;
+    float3_simple light_color = objects[object_index].material.color;
     float transmittance = 1.0f;
 
     int segment_i = 1;
@@ -129,13 +129,8 @@ __device__ ray_march_result ray_march(object_simple* objects, int length, int ob
 
         float density = objects[object_index].density(point);
 
-        distance += density * step;
-
-        segment_i += 1;
-
         if (objects[object_index].material.type == MaterialType::SUPER_CLOUD)
         {
-            
             for (int i = 0; i < length; i++) {
 
                 if (objects[i].material.type == MaterialType::LIGHT)
@@ -143,7 +138,7 @@ __device__ ray_march_result ray_march(object_simple* objects, int length, int ob
                     float3_simple to_the_light = objects[i].center - point;
                     ray_simple ray_to_the_light = ray_simple{ point, unit_vector(to_the_light) };
 
-                    float local_transmittance = light_ray(objects, length, i, object_index, ray_to_the_light, step * 2, max_travel);
+                    float local_transmittance = light_ray(objects, length, i, object_index, ray_to_the_light, step, max_travel);
 
                     light_color = light_color + objects[i].material.color * local_transmittance * density * step * transmittance * objects[object_index].material.absorption;
 
@@ -152,15 +147,23 @@ __device__ ray_march_result ray_march(object_simple* objects, int length, int ob
                 }
             
             }
+        }
 
-            transmittance *= exp(-density * step * objects[object_index].material.absorption);
+        else if (objects[object_index].material.type == MaterialType::FIRE)
+        {
+
+            float3_simple color = float3_simple(1.5f * density, 1.5f * density * density * density, density * density * density * density * density * density);
+
+            light_color = (light_color + color * step) * 1.05f;
 
         }
+        
+        transmittance *= exp(-density * step * objects[object_index].material.absorption);
 
     }
 
     float absoption = objects[object_index].material.absorption;
-    float result = 1.0f - exp(-distance * absoption);
+    float result = 1.0f - transmittance;
 
     return ray_march_result{
         ray,
@@ -193,7 +196,7 @@ __device__ float3_simple get_color(object_simple* objects, int length, ray_simpl
         
         sphere_march_result r = sphere_march(objects, length, ray, max_travel);
 
-        if (r.object_index == -1){
+        if (r.object_index == -1) {
             float3_simple attenuation = global_attenuation * get_sky_color(ray);
             return mix(attenuation, global_volume_color, global_opacity);
         }
@@ -266,6 +269,22 @@ __device__ float3_simple get_color(object_simple* objects, int length, ray_simpl
                 break;
             }
 
+            case MaterialType::FIRE: {
+
+                ray = ray_simple{ r.point, ray.dir };
+                ray_march_result ray_result = ray_march(objects, length, r.object_index, ray, step, max_travel, rand_states);
+
+                global_volume_color = global_volume_color + ray_result.color * ray_result.opacity * (1.0f - global_opacity);
+                global_opacity = global_opacity + ray_result.opacity * (1.0 - global_opacity);
+
+                ray_simple new_ray = ray_simple{ ray_result.point, ray_result.ray.dir };
+                ray = new_ray;
+
+                i--;
+
+                break;
+            }
+
         }
 
     }
@@ -302,9 +321,9 @@ __global__ void renderKernel(unsigned char *image, int width, int height, int sa
     curandState *local_rand_state = &rand_states[pixel_idx];
 
 
-    const int MAX_OBJECTS = 100;
+    const int MAX_OBJECTS = 20;
     object_simple objects[MAX_OBJECTS];
-    int length = build_scene_3(objects);
+    int length = build_scene_4(objects);
 
 
     // Convert parameters to float3_simple

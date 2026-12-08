@@ -28,11 +28,13 @@ int main()
     // }
 
 
+    int width = 800;
+    int height = 600;
 
     Window window;
-    Camera camera({0,0,0}, 800, 600, 3);
+    Camera camera({0,0,0}, width, height, 3);
 
-    if (!window.initialize())
+    if (!window.initialize(800, 600, width, height))
     {
         return -1;
     }
@@ -40,13 +42,18 @@ int main()
     bool running = true;
 
     std::vector<unsigned char> image;
-    for (int i = 0; i < 800 * 600; i++)
+    for (int i = 0; i < width * height; i++)
     {
         image.push_back(0);
-        image.push_back(255);
-        image.push_back(255);
+        image.push_back(0);
+        image.push_back(0);
     }
 
+    window.update(image, width, height);
+    window.present();
+
+    // camera.set_samples_per_pixels(1024);
+    // camera.set_max_depth(10);
     camera.render(image);
 
     float SENSITIVITY = 0.5f;
@@ -123,7 +130,7 @@ int main()
     
         }
 
-        window.update(image);
+        window.update(image, width, height);
         window.present();
 
     }

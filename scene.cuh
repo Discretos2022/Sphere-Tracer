@@ -49,15 +49,17 @@ __device__ __host__ int build_scene_2(object_simple *objects)
     material_simple cloud = create_cloud_material({0.4f, 0.4f, 0.4f}, 2);
     material_simple ground = create_lambertian_material({0.0f, 0.5f, 0.0f});
     material_simple light = create_lambertian_material({10.0f, 10.0f, 10.0f});
-    material_simple sun = create_constant_material({10.0f, 10.0f, 0.0f});
+    material_simple sun = create_light_material({1.0f, 1.0f, 1.0f});
     material_simple lamber_blue = create_lambertian_material({0.0f, 0.3f, 4.0f});
     material_simple lamber_yellow = create_lambertian_material({1.0f, 1.0f, 0.0f});
     material_simple lamber_gray = create_lambertian_material({0.7f, 0.7f, 0.7f});
     material_simple super_cloud = create_super_cloud_material({0.4f, 0.4f, 0.4f}, 2, 0.01f);
+    material_simple super_cloud_2 = create_super_cloud_material({0.4f, 0.4f, 0.4f}, 0.3f, 0.5f);
 
-    const int length = 10;
+    const int length = 11;
     object_simple temp[length] =
     {
+        create_box({0, 100, 0}, {5, 5, 5}, sun),
         // create_box({0, 70, 0}, {5, 5, 5}, sun),
         create_box({0, -1, 0}, {100, 1, 100}, ground),
         create_sphere({0, 1, 0}, 1, normal),
@@ -73,7 +75,7 @@ __device__ __host__ int build_scene_2(object_simple *objects)
         create_cylinder({12, 0, 4}, 1, 2, lamber_yellow),
         create_pyramide({8, 0, 12}, 2, light),
 
-        create_box({0, 40, 0}, {100, 5, 100}, super_cloud),
+        create_box({0, 40, 0}, {200, 10, 200}, super_cloud_2),
     };
 
     memcpy(objects, temp, sizeof(temp));
@@ -81,9 +83,8 @@ __device__ __host__ int build_scene_2(object_simple *objects)
     return length;
 }
 
-
 // Vec3 lookfrom = Vec3(20, 1, 20);
-// Vec3 lookat = Vec3(0, 4, 0);
+// Vec3 lookat = Vec3(0, 10, 0);
 // Vec3 vup = Vec3(0, 1, 0);
 __device__ __host__ int build_scene_3(object_simple *objects)
 {
@@ -96,19 +97,60 @@ __device__ __host__ int build_scene_3(object_simple *objects)
     material_simple lamber_blue = create_lambertian_material({0.0f, 0.3f, 4.0f});
     material_simple lamber_yellow = create_lambertian_material({1.0f, 1.0f, 0.0f});
     material_simple lamber_gray = create_lambertian_material({0.7f, 0.7f, 0.7f});
-    material_simple super_cloud = create_super_cloud_material({0.4f, 0.4f, 0.4f}, 0.3f, 0.5f);
+    material_simple super_cloud = create_super_cloud_material({0.2f, 0.2f, 0.4f}, 0.2f, 0.5f);
 
-    const int length = 4;
+    const int length = 2;
     object_simple temp[length] =
     {
         create_box({0, 100, 0}, {5, 5, 5}, sun),
 
         // create_sphere({-100, 0, -100}, 50, super_cloud),
 
-        create_box_frame({-2, 1, 7}, {1, 1, 1}, 0.2f, lamber_blue),
+        // create_box_frame({-2, 1, 7}, {1, 1, 1}, 0.2f, lamber_blue),
 
         create_box({0, 40, 0}, {200, 10, 200}, super_cloud),
 
+        // create_box({0, -1, 0}, {100, 1, 100}, ground),
+    };
+
+    memcpy(objects, temp, sizeof(temp));
+
+    return length;
+}
+
+
+// Vec3 lookfrom = Vec3(20, 1, 20);
+// Vec3 lookat = Vec3(0, 1, 0);
+// Vec3 vup = Vec3(0, 1, 0);
+__device__ __host__ int build_scene_4(object_simple *objects)
+{
+
+    material_simple normal = create_normal_material();
+    material_simple cloud = create_cloud_material({0.4f, 0.4f, 0.4f}, 2);
+    material_simple ground = create_lambertian_material({0.0f, 0.5f, 0.0f});
+    material_simple light = create_lambertian_material({10.0f, 10.0f, 10.0f});
+    material_simple sun = create_light_material({1.0f, 1.0f, 1.0f});
+    material_simple lamber_blue = create_lambertian_material({0.0f, 0.3f, 4.0f});
+    material_simple lamber_yellow = create_lambertian_material({1.0f, 1.0f, 0.0f});
+    material_simple lamber_gray = create_lambertian_material({0.7f, 0.7f, 0.7f});
+    material_simple super_cloud = create_super_cloud_material({0.4f, 0.4f, 0.4f}, 0.2f, 0.5f);
+
+    material_simple fire = create_fire_material({0.0f, 0.0f, 0.0f});
+
+    const int length = 2;
+    object_simple temp[length] =
+    {
+        // create_box({0, 100, 0}, {5, 5, 5}, sun),
+
+        // create_sphere({-100, 0, -100}, 50, super_cloud),
+
+        // create_box_frame({-2, 1, 7}, {1, 1, 1}, 0.2f, lamber_blue),
+
+        // create_box({0, 40, 0}, {200, 10, 200}, fire),
+
+        create_box({-10, 11, -10}, {10, 10, 10}, fire),
+
+        // create_box({0, 40, 0}, {200, 10, 200}, super_cloud),
         create_box({0, -1, 0}, {100, 1, 100}, ground),
     };
 

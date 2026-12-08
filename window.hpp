@@ -20,7 +20,7 @@ class Window
         }
 
 
-        bool initialize()
+        bool initialize(int window_width = 800, int window_height = 600, int texture_width = 800, int texture_height = 600)
         {
 
             if (SDL_Init(SDL_INIT_VIDEO) < 0)
@@ -31,7 +31,7 @@ class Window
 
             std::string title = "Disc Tracer 1.0";
 
-            window = SDL_CreateWindow(title.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 800, 600, SDL_WINDOW_SHOWN); // | SDL_WINDOW_RESIZABLE
+            window = SDL_CreateWindow(title.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, window_width, window_height, SDL_WINDOW_SHOWN); // | SDL_WINDOW_RESIZABLE
             if (!window)
             {
                 std::cerr << "Window creation failed :" << SDL_GetError() << "\n";
@@ -47,7 +47,7 @@ class Window
                 return false;
             }
 
-            texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGB24, SDL_TEXTUREACCESS_STREAMING, 800, 600);
+            texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGB24, SDL_TEXTUREACCESS_STREAMING, texture_width, texture_height);
             if (!texture)
             {
                 std::cerr << "Texture creation failed : " << SDL_GetError() << "\n";
@@ -84,10 +84,10 @@ class Window
         }
 
 
-        void update(const std::vector<unsigned char> &image)
+        void update(const std::vector<unsigned char> &image, int width, int height)
         {
 
-            SDL_UpdateTexture(texture, nullptr, image.data(), 800 * 3);
+            SDL_UpdateTexture(texture, nullptr, image.data(), width * 3);
             SDL_RenderClear(renderer);
             const SDL_Rect image_rect = { 0, 0, 800, 600 };  //imageDestRect();
             SDL_RenderCopy(renderer, texture, nullptr, &image_rect);

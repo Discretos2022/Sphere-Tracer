@@ -3,6 +3,9 @@
 #include "utils.h"
 #include "vec3.h"
 #include "tracer.h"
+#include <chrono>
+#include <cstdio>
+#include <string>
 
 
 class Camera
@@ -30,11 +33,17 @@ class Camera
         void render(std::vector<unsigned char> &image)
         {
 
-            // TODO : Sphere Tracer !
+            auto start = std::chrono::high_resolution_clock::now();
 
             renderPixels(image.data(), width, height, camera_center.x(), camera_center.y(), camera_center.z(),
           pixel00_loc.x(), pixel00_loc.y(), pixel00_loc.z(), pixel_delta_u.x(), pixel_delta_u.y(), pixel_delta_u.z(),
           pixel_delta_v.x(), pixel_delta_v.y(), pixel_delta_v.z(), samples_per_pixels, max_depth);
+
+            const auto elpased = std::chrono::high_resolution_clock::now() - start;
+
+            auto sec = std::chrono::duration_cast<std::chrono::seconds>(elpased);
+
+            std::cout << "Rendering Time : " << std::to_string(sec.count()) << " sec \n";
 
         }
 

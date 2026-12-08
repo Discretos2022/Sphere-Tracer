@@ -218,7 +218,9 @@ struct object_simple
       else if (material.type == MaterialType::SUPER_CLOUD)
       {
 
-         noise n = fbm(p / 20, 10);
+         float3_simple inter_p = p;
+
+         float n = fbm_without_gradient(inter_p / 20, 10);
 
          float density_geometry = 0.0f;
 
@@ -226,12 +228,14 @@ struct object_simple
          {
             case GeometryType::SPHERE:{
                density_geometry = fmaxf(0.0f, -sdf_sphere(p - center, radius)) / radius;
-               // printf("%f\n", density_geometry);
                break;
             }
    
             case GeometryType::BOX:{
                density_geometry = fmaxf(0.0f, -sdf_box(p - center, size)) / 2;
+               // float dist = fmaxf(0.0f, -sdf_box(p - center, size));
+               // float smooth = smoothstep(0.0f, 10.0f, dist);
+               // density_geometry = smooth;
                break;
             }
    
@@ -242,7 +246,60 @@ struct object_simple
    
          }
 
-         return density_geometry * clamp(n.value, 0.0f, 1.0f);
+         return density_geometry * clamp(n, 0.0f, 1.0f);
+      }
+      else if (material.type == MaterialType::FIRE)
+      {
+
+         switch (type)
+         {
+            case GeometryType::SPHERE:{
+               // density_geometry = fmaxf(0.0f, -sdf_sphere(p - center, radius)) / radius;
+               break;
+            }
+   
+            case GeometryType::BOX:{
+               
+               float3_simple q = (p - center) / size;
+
+               // printf("%f\n", q.y);
+               
+               float strength = 10.0f;
+               // float h = q.z * 2.0f; // clamp(q.y + 0.5f, 0.0f, 1.0f);
+               float T3 = max(3.0f, 1.25f * strength);
+
+               q.y -= 0.0f;
+                
+               float n = fbm_without_gradient(strength * q - float3_simple(0.0f, T3, 0.0f), 4);
+
+               float r1 = 2; // 1.8f;
+               float r2 = 1; // 1.5f;
+
+               float3_simple shape = q * float3_simple(r1 + q.y * r2, 0.25f, r1 + q.y * r2);
+               float dist = shape.length();
+               float turbulence = n * max(0.0f, q.y + 0.25f);
+               float border = max(0.0f, dist - turbulence);
+
+               float c = 1.0f - 5.0f * pow(border, 1.2f);
+               c = clamp(c, 0.0f, 1.0f);
+
+
+               float c1 = n * c * (1.5f - pow(2.50f * q.y, 4.0f));
+               c1 = clamp(c1, 0.0f, 1.0f);
+
+               // float a = c * (1.0f - pow(p.y, 3.0f));
+
+               return clamp(c1, 0.0f, 1.0f);
+            }
+   
+            case GeometryType::TORUS:{
+               // density_geometry = fmaxf(0.0f, sdf_torus(p - center, t)) / 2;
+               break;
+            }
+   
+         }
+
+         return 1.0f;
       }
 
       return 0;

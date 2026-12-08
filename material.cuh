@@ -13,6 +13,7 @@ enum class MaterialType : uint8_t
    CLOUD,
    SUPER_CLOUD,
    LIGHT,
+   FIRE,
 
 };
 
@@ -93,6 +94,17 @@ __device__ __host__ inline material_simple create_light_material(float3_simple c
    material_simple material;
    material.type = MaterialType::LIGHT;
    material.color = color;
+
+   return material;
+}
+
+__device__ __host__ inline material_simple create_fire_material(float3_simple color)
+{
+
+   material_simple material;
+   material.type = MaterialType::FIRE;
+   material.color = color;
+   material.absorption = 100.0f;
 
    return material;
 }
