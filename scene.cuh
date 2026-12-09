@@ -135,9 +135,13 @@ __device__ __host__ int build_scene_4(object_simple *objects)
     material_simple lamber_gray = create_lambertian_material({0.7f, 0.7f, 0.7f});
     material_simple super_cloud = create_super_cloud_material({0.4f, 0.4f, 0.4f}, 0.2f, 0.5f);
 
-    material_simple fire = create_fire_material({0.0f, 0.0f, 0.0f});
+    material_simple fire = create_fire_material({0.0f, 0.0f, 0.0f}, 15.0f);
+    material_simple fire_1 = create_fire_material({0.0f, 0.0f, 0.0f}, 16.0f);
+    material_simple fire_2 = create_fire_material({0.0f, 0.0f, 0.0f}, 17.0f);
+    material_simple fire_3 = create_fire_material({0.0f, 0.0f, 0.0f}, 14.0f);
+    material_simple fire_4 = create_fire_material({0.0f, 0.0f, 0.0f}, 13.0f);
 
-    const int length = 2;
+    const int length = 6;
     object_simple temp[length] =
     {
         // create_box({0, 100, 0}, {5, 5, 5}, sun),
@@ -149,6 +153,10 @@ __device__ __host__ int build_scene_4(object_simple *objects)
         // create_box({0, 40, 0}, {200, 10, 200}, fire),
 
         create_box({-10, 11, -10}, {10, 10, 10}, fire),
+        create_box({-20, 11, -80}, {10, 10, 10}, fire_1),
+        create_box({-40, 11, -60}, {10, 10, 10}, fire_2),
+        create_box({-60, 11, -40}, {10, 10, 10}, fire_3),
+        create_box({-30, 11, -40}, {10, 10, 10}, fire_4),
 
         // create_box({0, 40, 0}, {200, 10, 200}, super_cloud),
         create_box({0, -1, 0}, {100, 1, 100}, ground),

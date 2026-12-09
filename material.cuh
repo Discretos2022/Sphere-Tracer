@@ -22,14 +22,17 @@ enum class MaterialType : uint8_t
 struct material_simple
 {
 
-    MaterialType type;
-    float3_simple color;
+   MaterialType type;
+   float3_simple color;
 
-    // CLOUD, SUPER_CLOUD
-    float absorption;
+   // CLOUD, SUPER_CLOUD
+   float absorption;
 
-    // SUPER_CLOUD
-    float scattering;
+   // SUPER_CLOUD
+   float scattering;
+
+   // FIRE
+   float strength;
 
 };
 
@@ -98,13 +101,14 @@ __device__ __host__ inline material_simple create_light_material(float3_simple c
    return material;
 }
 
-__device__ __host__ inline material_simple create_fire_material(float3_simple color)
+__device__ __host__ inline material_simple create_fire_material(float3_simple color, float strength)
 {
 
    material_simple material;
    material.type = MaterialType::FIRE;
    material.color = color;
-   material.absorption = 100.0f;
+   material.strength = strength;
+   material.absorption = 10.0f;
 
    return material;
 }

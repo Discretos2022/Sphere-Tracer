@@ -6,7 +6,7 @@
 #include <vector>
 #include "window.hpp"
 #include "camera.hpp"
-#include "reader.h"
+// #include "reader.h"
 
 
 int main()
@@ -53,7 +53,7 @@ int main()
     window.present();
 
     // camera.set_samples_per_pixels(1024);
-    // camera.set_max_depth(10);
+    // camera.set_max_depth(2);
     camera.render(image);
 
     float SENSITIVITY = 0.5f;

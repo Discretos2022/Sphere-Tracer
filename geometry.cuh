@@ -264,32 +264,32 @@ struct object_simple
 
                // printf("%f\n", q.y);
                
-               float strength = 10.0f;
+               float strength = material.strength; // 15.0f;
                // float h = q.z * 2.0f; // clamp(q.y + 0.5f, 0.0f, 1.0f);
-               float T3 = max(3.0f, 1.25f * strength);
+               float T3 = max(1.0f, 1.25f * strength);
 
                q.y -= 0.0f;
                 
-               float n = fbm_without_gradient(strength * q - float3_simple(0.0f, T3, 0.0f), 4);
+               float n = fbm_without_gradient(strength * (p/size) - float3_simple(0.0f, T3, 0.0f), 4);
 
-               float r1 = 2; // 1.8f;
-               float r2 = 1; // 1.5f;
+               float r1 = 1.5f; // 1.8f;
+               float r2 = 0.1f; // 1.5f;
 
                float3_simple shape = q * float3_simple(r1 + q.y * r2, 0.25f, r1 + q.y * r2);
                float dist = shape.length();
-               float turbulence = n * max(0.0f, q.y + 0.25f);
+               float turbulence = n * max(0.0f, q.y + 0.75f);
                float border = max(0.0f, dist - turbulence);
 
                float c = 1.0f - 5.0f * pow(border, 1.2f);
                c = clamp(c, 0.0f, 1.0f);
 
-
-               float c1 = n * c * (1.5f - pow(2.50f * q.y, 4.0f));
+               // 0.0f => 1.0f pour avoir une explosion au dessus de la flamme
+               float c1 = n * c * (0.0f - pow(2.50f * q.y, 4.0f));
                c1 = clamp(c1, 0.0f, 1.0f);
 
                // float a = c * (1.0f - pow(p.y, 3.0f));
 
-               return clamp(c1, 0.0f, 1.0f);
+               return clamp(c1/2.0f, 0.0f, 1.0f);
             }
    
             case GeometryType::TORUS:{

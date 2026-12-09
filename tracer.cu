@@ -152,9 +152,9 @@ __device__ ray_march_result ray_march(object_simple* objects, int length, int ob
         else if (objects[object_index].material.type == MaterialType::FIRE)
         {
 
-            float3_simple color = float3_simple(1.5f * density, 1.5f * density * density * density, density * density * density * density * density * density);
+            float3_simple color = float3_simple(2.5f * density, 2.5f * density * density * density, density * density * density * density * density * density);
 
-            light_color = (light_color + color * step) * 1.05f;
+            light_color = (light_color + color * step) * 1.01f;
 
         }
         
@@ -176,6 +176,7 @@ __device__ ray_march_result ray_march(object_simple* objects, int length, int ob
 
 __device__ float3_simple get_sky_color(ray_simple ray)
 {
+    // return {};
     float3_simple unit_direction = unit_vector(ray.dir);
     float t = 0.5f * (unit_direction.y + 1.0f);
 
