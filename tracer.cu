@@ -218,7 +218,10 @@ __device__ ray_march_result ray_march_explosion(object_simple* objects, int leng
     // float MAX_TEMP = 40;
 
     // EXPLOSION SCENE
-    float MAX_TEMP = 1;
+    // float MAX_TEMP = 1;
+
+    // GROUND EXPLOSION SCENE
+    float MAX_TEMP = 7;
 
 
     float sigma_a = objects[object_index].material.absorption; // Absorption Coef
@@ -253,8 +256,8 @@ __device__ ray_march_result ray_march_explosion(object_simple* objects, int leng
         int y = (int)floorf(point.y);
         int z = (int)floorf(point.z);
 
-        float density = tvdb_nvdb_get(density_grid, x, y, z);
-        float temp = tvdb_nvdb_get(temperature_grid, x, y, z) * 1 / MAX_TEMP;
+        float density = tvdb_nvdb_get(density_grid, z, x, y);
+        float temp = tvdb_nvdb_get(temperature_grid, z, x, y) * 1 / MAX_TEMP;
 
         float fire = smoothstep(0.3f, 0.7f, temp);
 
@@ -511,7 +514,7 @@ __global__ void renderKernel(unsigned char *image, int width, int height, int sa
         float3_simple ray_direction = pixel_center - camera_center;
         ray_simple ray(camera_center, unit_vector(ray_direction));
 
-        mean_color = mean_color + get_color(objects, length, ray, MAX_TRAVEL, max_depth, 0.5f, local_rand_state, &density_grid, &temperature_grid);
+        mean_color = mean_color + get_color(objects, length, ray, MAX_TRAVEL, max_depth, 1.0f, local_rand_state, &density_grid, &temperature_grid);
 
     }
 

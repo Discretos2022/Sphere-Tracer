@@ -20,8 +20,8 @@ class Camera
 
         double vfov = 35.0;
 
-        Vec3 lookfrom = Vec3(500, 500, 500);
-        Vec3 lookat = Vec3(0, 3, 0);
+        Vec3 lookfrom = Vec3(0, 100, 700);
+        Vec3 lookat = Vec3(200, 100, 0);
         Vec3 vup = Vec3(0, 1, 0);
 
         Camera(Vec3 center, int width, int height, int channels)

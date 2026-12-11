@@ -1,20 +1,89 @@
 #include <SDL2/SDL_events.h>
 #include <SDL2/SDL_keycode.h>
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <filesystem>
 #include <iostream>
 #include <SDL2/SDL.h>
+#include <string>
 #include <vector>
 #include "window.hpp"
 #include "camera.hpp"
 #include "reader.h"
+#include "writer.h"
 
 
 int main()
 {
 
     std::cout << "Disc Tracer 1.0" << "\n";
+
+
+    std::vector<std::filesystem::path> files;
+
+    for (const auto &entry : std::filesystem::directory_iterator("res/ground_explosion_VDB/"))
+    {
+        files.push_back(entry.path());
+    }
+
+    std::sort(files.begin(), files.end());
+
+
+    int counter = 0;
+    for (const auto &entry : files)
+    {
+
+        printf("Working with %s\n", entry.c_str());
+
+        uint8_t *nano_density = nullptr;
+        uint8_t *nano_temperature = nullptr;
+
+        size_t density_size = 0;
+        size_t temperature_size = 0;
+
+        int result = read_grids(entry.c_str(), &nano_density, &density_size, &nano_temperature, &temperature_size);
+        if (result != 0) { return -1; }
+
+        Grids grids{};
+        grids.density = nano_density;
+        grids.density_size = density_size;
+        grids.temperature = nano_temperature;
+        grids.temperature_size = temperature_size;
+
+
+        int width = 800;
+        int height = 600;
+
+        Camera camera({0,0,0}, width, height, 3);
+
+        bool running = true;
+
+        std::vector<unsigned char> image;
+        for (int i = 0; i < width * height; i++)
+        {
+            image.push_back(0);
+            image.push_back(0);
+            image.push_back(0);
+        }
+
+        camera.set_samples_per_pixels(1);
+        camera.set_max_depth(1);
+        camera.render(image, grids);
+
+        writeImage(image, width, height, "output/ground_explosion_" + std::to_string(counter) + ".png");
+
+        counter++;
+    
+    }
+
+    return 64;
+
+
+
+
+
 
     // FILE *f = fopen("explosion_density.dtv", "rb");
 

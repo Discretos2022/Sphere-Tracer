@@ -1,1 +1,5 @@
 DiscTracer
+external/tinyvdb
+res/ground_explosion_VDB
+output
+*.mp4
