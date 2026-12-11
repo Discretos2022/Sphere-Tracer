@@ -1,12 +1,14 @@
 #include <SDL2/SDL_events.h>
 #include <SDL2/SDL_keycode.h>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <iostream>
 #include <SDL2/SDL.h>
 #include <vector>
 #include "window.hpp"
 #include "camera.hpp"
-// #include "reader.h"
+#include "reader.h"
 
 
 int main()
@@ -26,6 +28,21 @@ int main()
     // for (int i = 0; i < length; i++) {
     //     printf("%f\n", values[i]);
     // }
+
+    uint8_t *nano_density = nullptr;
+    uint8_t *nano_temperature = nullptr;
+
+    size_t density_size = 0;
+    size_t temperature_size = 0;
+
+    int result = read_grids("res/explosion.vdb", &nano_density, &density_size, &nano_temperature, &temperature_size);
+    if (result != 0) { return -1; }
+
+    Grids grids{};
+    grids.density = nano_density;
+    grids.density_size = density_size;
+    grids.temperature = nano_temperature;
+    grids.temperature_size = temperature_size;
 
 
     int width = 800;
@@ -52,9 +69,9 @@ int main()
     window.update(image, width, height);
     window.present();
 
-    // camera.set_samples_per_pixels(1024);
-    // camera.set_max_depth(2);
-    camera.render(image);
+    camera.set_samples_per_pixels(1);
+    camera.set_max_depth(1);
+    camera.render(image, grids);
 
     float SENSITIVITY = 0.5f;
 
@@ -76,7 +93,7 @@ int main()
             {
                 camera.set_samples_per_pixels(1024);
                 camera.set_max_depth(5);
-                camera.render(image);
+                camera.render(image, grids);
             }
 
             if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_UP)
@@ -84,7 +101,7 @@ int main()
                 camera.set_samples_per_pixels(FAST_SAMPLES_PER_PIXELS);
                 camera.set_max_depth(FAST_MAX_DEPTH);
                 camera.move(-Vec3{0,0,SENSITIVITY});
-                camera.render(image);
+                camera.render(image, grids);
             }
 
             if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_DOWN)
@@ -92,7 +109,7 @@ int main()
                 camera.set_samples_per_pixels(FAST_SAMPLES_PER_PIXELS);
                 camera.set_max_depth(FAST_MAX_DEPTH);
                 camera.move(Vec3{0,0,SENSITIVITY});
-                camera.render(image);
+                camera.render(image, grids);
             }
 
             if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_LEFT)
@@ -100,7 +117,7 @@ int main()
                 camera.set_samples_per_pixels(FAST_SAMPLES_PER_PIXELS);
                 camera.set_max_depth(FAST_MAX_DEPTH);
                 camera.move(-Vec3{SENSITIVITY,0,0});
-                camera.render(image);
+                camera.render(image, grids);
             }
 
             if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_RIGHT)
@@ -108,7 +125,7 @@ int main()
                 camera.set_samples_per_pixels(FAST_SAMPLES_PER_PIXELS);
                 camera.set_max_depth(FAST_MAX_DEPTH);
                 camera.move(Vec3{SENSITIVITY,0,0});
-                camera.render(image);
+                camera.render(image, grids);
             }
 
             if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_w)
@@ -116,7 +133,7 @@ int main()
                 camera.set_samples_per_pixels(FAST_SAMPLES_PER_PIXELS);
                 camera.set_max_depth(FAST_MAX_DEPTH);
                 camera.move(Vec3{0,SENSITIVITY,0});
-                camera.render(image);
+                camera.render(image, grids);
             }
 
             if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_s)
@@ -124,7 +141,7 @@ int main()
                 camera.set_samples_per_pixels(FAST_SAMPLES_PER_PIXELS);
                 camera.set_max_depth(FAST_MAX_DEPTH);
                 camera.move(-Vec3{0,SENSITIVITY,0});
-                camera.render(image);
+                camera.render(image, grids);
             }
 
     

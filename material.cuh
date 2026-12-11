@@ -14,6 +14,7 @@ enum class MaterialType : uint8_t
    SUPER_CLOUD,
    LIGHT,
    FIRE,
+   EXPLOSION
 
 };
 
@@ -25,10 +26,10 @@ struct material_simple
    MaterialType type;
    float3_simple color;
 
-   // CLOUD, SUPER_CLOUD
+   // CLOUD, SUPER_CLOUD, EXPLOSION
    float absorption;
 
-   // SUPER_CLOUD
+   // SUPER_CLOUD, EXPLOSION
    float scattering;
 
    // FIRE
@@ -109,6 +110,17 @@ __device__ __host__ inline material_simple create_fire_material(float3_simple co
    material.color = color;
    material.strength = strength;
    material.absorption = 10.0f;
+
+   return material;
+}
+
+__device__ __host__ inline material_simple create_explosion_material(float absorption, float scattering)
+{
+
+   material_simple material;
+   material.type = MaterialType::EXPLOSION;
+   material.absorption = absorption;
+   material.scattering = scattering;
 
    return material;
 }

@@ -24,7 +24,7 @@ __device__ __host__ float smoothstep(float edge0, float edge1, float x)
 }
 
 
-// __device__ __host__ HenyeyGreenstein(float g, float costh)
-// {
-//    return (1.0f / (4.0f * 4.14f)) * ((1.0f - g * g) / pow(1.0f + g * g - 2.0f - 2.0f * g * costh, 1.5f));
-// }
+__device__ __host__ float phaseHenyeyGreenstein(float g, float costh)
+{
+   return (1.0f / (4.0f * 4.14f)) * ((1.0f - g * g) / powf(1.0f + g * g - 2.0f * g * costh, 1.5f));
+}

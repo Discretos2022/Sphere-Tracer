@@ -168,3 +168,31 @@ __device__ __host__ int build_scene_4(object_simple *objects)
 }
 
 
+__device__ __host__ int build_scene_5(object_simple *objects)
+{
+
+    material_simple sun = create_light_material({1.0f, 1.0f, 1.0f});
+
+    material_simple explosion = create_explosion_material(0.2f, 0.3f);
+
+    const int length = 2;
+    object_simple temp[length] =
+    {
+        create_box({0, 300, 0}, {5, 5, 5}, sun),
+
+        // create_sphere({-100, 0, -100}, 50, super_cloud),
+
+        // create_box_frame({-2, 1, 7}, {1, 1, 1}, 0.2f, lamber_blue),
+
+        // create_box({0, 40, 0}, {200, 10, 200}, fire),
+
+        // create_box({0, 40, 0}, {200, 10, 200}, super_cloud),
+        create_box({0, 0, 0}, {300, 300, 300}, explosion),
+    };
+
+    memcpy(objects, temp, sizeof(temp));
+
+    return length;
+}
+
+

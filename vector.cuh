@@ -158,9 +158,23 @@ __device__ __host__ float3_simple operator*(float t, const float3_simple &v) { r
 
 __device__ __host__ float3_simple operator+(float t, const float3_simple &v) { return v + t; }
 
-__device__ __host__ float3_simple operator+=(const float3_simple &a, const float3_simple &b) { return a + b; }
+__device__ __host__ float3_simple operator+=(float3_simple &a, const float3_simple &b)
+{
+   a.x += b.x;
+   a.y += b.y;
+   a.z += b.z;
 
-__device__ __host__ float3_simple operator*=(const float3_simple &a, const float3_simple &b) { return a * b; }
+   return a;
+}
+
+__device__ __host__ float3_simple operator*=(float3_simple &a, const float3_simple &b)
+{
+   a.x *= b.x;
+   a.y *= b.y;
+   a.z *= b.z;
+
+   return a;
+}
 
 __device__ __host__ float3_simple operator-(float t, const float3_simple &v) { return float3_simple{ t, t, t } - v; }
 
@@ -263,7 +277,15 @@ struct float4_simple
 
 // __device__ __host__ float2_simple operator*(float t, const float2_simple &v) { return v * t; }
 
-__device__ __host__ float4_simple operator*=(const float4_simple &a, const float4_simple &b) { return a * b; }
+__device__ __host__ float4_simple operator*=(float4_simple &a, const float4_simple &b)
+{
+   a.x *= b.x;
+   a.y *= b.y;
+   a.z *= b.z;
+   a.w *= b.w;
+
+   return a;
+}
 
 __device__ __host__ float4_simple operator-(float t, const float4_simple &v) { return float4_simple{ t, t, t, t } - v; }
 

@@ -1,14 +1,18 @@
 
 
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <curand_kernel.h>
+#include "math_utils.cuh"
 #include "vector.cuh"
 #include "geometry.cuh"
 #include "material.cuh"
 #include "random.cuh"
 #include "noise.cuh"
 #include "scene.cuh"
+
+#include "external/tinyvdb/src/tinyvdb_nanovdb_device.h"
 
 
 struct sphere_march_result
@@ -107,17 +111,51 @@ __device__ float light_ray(object_simple* objects, int length, int light_index, 
 }
 
 
-__device__ ray_march_result ray_march(object_simple* objects, int length, int object_index, ray_simple ray, float step, float max_travel, curandState *rand_states)
+/**
+ * Retourne la quantité de lumière qui atteint un point (à travers le volume de départ uniquement)
+ */
+__device__ float light_ray_vdb(object_simple* objects, int length, int light_index, int volume_index, ray_simple ray, float step, float max_travel, tvdb_nvdb_grid *density_grid, tvdb_nvdb_grid *temperature_grid)
 {
 
-    float distance = 0.0f;
+    float sigma_a = objects[volume_index].material.absorption; // Absorption Coef
+    float sigma_s = objects[volume_index].material.scattering; // Scattering Coef
+
+    float total_density = 0.0f;
+
+    float3_simple point = ray.orig;
+
+    for (float t = step; t < max_travel; t += step)
+    {
+
+        point = ray.orig + unit_vector(ray.dir) * t;
+
+        // Exit of the volume
+        if (objects[volume_index].signed_distance(point) > 0.0f)
+            break;
+
+        int x = (int)floorf(point.x);
+        int y = (int)floorf(point.y);
+        int z = (int)floorf(point.z);
+
+        float density = tvdb_nvdb_get(density_grid, x, y, z);
+
+        total_density += density * step;
+    }
+
+    float transmittance = exp(-total_density * (sigma_a + sigma_s));
+
+    return transmittance;
+}
+
+
+__device__ ray_march_result ray_march(object_simple* objects, int length, int object_index, ray_simple ray, float step, float max_travel, curandState *rand_states, tvdb_nvdb_grid *density_grid, tvdb_nvdb_grid *temperature_grid)
+{
 
     float3_simple point = ray.orig;
 
     float3_simple light_color = objects[object_index].material.color;
     float transmittance = 1.0f;
 
-    int segment_i = 1;
     for (float t = step; t < max_travel; t += step)
     {
 
@@ -162,7 +200,6 @@ __device__ ray_march_result ray_march(object_simple* objects, int length, int ob
 
     }
 
-    float absoption = objects[object_index].material.absorption;
     float result = 1.0f - transmittance;
 
     return ray_march_result{
@@ -174,9 +211,111 @@ __device__ ray_march_result ray_march(object_simple* objects, int length, int ob
 }
 
 
+__device__ ray_march_result ray_march_explosion(object_simple* objects, int length, int object_index, ray_simple ray, float step, float max_travel, curandState *rand_states, tvdb_nvdb_grid *density_grid, tvdb_nvdb_grid *temperature_grid)
+{
+
+    // FIRE SCENE
+    // float MAX_TEMP = 40;
+
+    // EXPLOSION SCENE
+    float MAX_TEMP = 1;
+
+
+    float sigma_a = objects[object_index].material.absorption; // Absorption Coef
+    float sigma_s = objects[object_index].material.scattering; // Scattering Coef
+
+
+    float3_simple point = ray.orig;
+
+    float3_simple scattered_light_color = {};
+    float3_simple emitted_light_color = {};
+
+
+    float transmittance = 1.0f;
+
+    // In-Scattering
+    for (float t = step; t < max_travel; t += step)
+    {
+
+        point = ray.orig + unit_vector(ray.dir) * t;
+
+        // Exit of the volume
+        if (objects[object_index].signed_distance(point) > 0.0f)
+            break;
+
+
+        // int voxel_size = 5;
+        // int x = (int)floorf((int)(point.x / voxel_size) * voxel_size);
+        // int y = (int)floorf((int)(point.y / voxel_size) * voxel_size);
+        // int z = (int)floorf((int)(point.z / voxel_size) * voxel_size);
+
+        int x = (int)floorf(point.x);
+        int y = (int)floorf(point.y);
+        int z = (int)floorf(point.z);
+
+        float density = tvdb_nvdb_get(density_grid, x, y, z);
+        float temp = tvdb_nvdb_get(temperature_grid, x, y, z) * 1 / MAX_TEMP;
+
+        float fire = smoothstep(0.3f, 0.7f, temp);
+
+        if (temp < 0.3f)
+            temp = 0.0f;
+
+        // Emission
+        float r = 1.5f * temp;
+        float g = 1.5f * temp * temp * temp;
+        float b = temp * temp * temp * temp * temp * temp;
+
+        // r = clamp(r, 0.01f, 1.0f);
+        // g = clamp(g, 0.01f, 1.0f);
+        // b = clamp(b, 0.0f, 1.0f);
+
+        float3_simple fire_color = float3_simple(r, g, b);
+
+        emitted_light_color += transmittance * fire_color * fire * density * step;
+
+
+        for (int i = 0; i < length; i++) {
+
+            if (objects[i].material.type == MaterialType::LIGHT)
+            {
+                float3_simple to_the_light = objects[i].center - point;
+                ray_simple ray_to_the_light = ray_simple{ point, unit_vector(to_the_light) };
+
+                float local_transmittance = light_ray_vdb(objects, length, i, object_index, ray_to_the_light, step, max_travel, density_grid, temperature_grid);
+
+                float g = 0;
+                float cos_theta = dot(unit_vector(ray.dir), unit_vector(ray_to_the_light.dir));
+
+                scattered_light_color += transmittance * objects[i].material.color * local_transmittance * sigma_s * density * step * phaseHenyeyGreenstein(g, cos_theta);
+
+            }
+        
+        }
+
+        float3_simple ambiant = float3_simple(0.01f);
+        scattered_light_color += transmittance * ambiant * (1.0f - fire) * sigma_s * density * step;
+
+        transmittance *= exp(-density * step * (sigma_a + sigma_s));
+
+    }
+
+    float result = 1.0f - transmittance;
+
+    float3_simple final_color = scattered_light_color + emitted_light_color;
+
+    return ray_march_result{
+        ray,
+        point,
+        final_color,
+        result,
+    };
+}
+
+
 __device__ float3_simple get_sky_color(ray_simple ray)
 {
-    // return {};
+    return {};
     float3_simple unit_direction = unit_vector(ray.dir);
     float t = 0.5f * (unit_direction.y + 1.0f);
 
@@ -184,7 +323,7 @@ __device__ float3_simple get_sky_color(ray_simple ray)
 }
 
 
-__device__ float3_simple get_color(object_simple* objects, int length, ray_simple initial_ray, float max_travel, int max_depth, float step, curandState *rand_states)
+__device__ float3_simple get_color(object_simple* objects, int length, ray_simple initial_ray, float max_travel, int max_depth, float step, curandState *rand_states, tvdb_nvdb_grid *density_grid, tvdb_nvdb_grid *temperature_grid)
 {
 
     float3_simple global_attenuation = {1,1,1};
@@ -239,7 +378,7 @@ __device__ float3_simple get_color(object_simple* objects, int length, ray_simpl
             case MaterialType::CLOUD: {
 
                 ray = ray_simple{ r.point, ray.dir };
-                ray_march_result ray_result = ray_march(objects, length, r.object_index, ray, step, max_travel, rand_states);
+                ray_march_result ray_result = ray_march(objects, length, r.object_index, ray, step, max_travel, rand_states, density_grid, temperature_grid);
 
                 global_volume_color = global_volume_color + ray_result.color * ray_result.opacity * (1.0f - global_opacity);
                 global_opacity = global_opacity + ray_result.opacity * (1.0 - global_opacity);
@@ -255,7 +394,7 @@ __device__ float3_simple get_color(object_simple* objects, int length, ray_simpl
             case MaterialType::SUPER_CLOUD: {
 
                 ray = ray_simple{ r.point, ray.dir };
-                ray_march_result ray_result = ray_march(objects, length, r.object_index, ray, step, max_travel, rand_states);
+                ray_march_result ray_result = ray_march(objects, length, r.object_index, ray, step, max_travel, rand_states, density_grid, temperature_grid);
 
                 global_volume_color = global_volume_color + ray_result.color * ray_result.opacity * (1.0f - global_opacity);
                 global_opacity = global_opacity + ray_result.opacity * (1.0 - global_opacity);
@@ -273,7 +412,7 @@ __device__ float3_simple get_color(object_simple* objects, int length, ray_simpl
             case MaterialType::FIRE: {
 
                 ray = ray_simple{ r.point, ray.dir };
-                ray_march_result ray_result = ray_march(objects, length, r.object_index, ray, step, max_travel, rand_states);
+                ray_march_result ray_result = ray_march(objects, length, r.object_index, ray, step, max_travel, rand_states, density_grid, temperature_grid);
 
                 global_volume_color = global_volume_color + ray_result.color * ray_result.opacity * (1.0f - global_opacity);
                 global_opacity = global_opacity + ray_result.opacity * (1.0 - global_opacity);
@@ -284,6 +423,23 @@ __device__ float3_simple get_color(object_simple* objects, int length, ray_simpl
                 i--;
 
                 break;
+            }
+
+            case MaterialType::EXPLOSION: {
+
+                ray = ray_simple{ r.point, ray.dir };
+                ray_march_result ray_result = ray_march_explosion(objects, length, r.object_index, ray, step, max_travel, rand_states, density_grid, temperature_grid);
+
+                global_volume_color = global_volume_color + ray_result.color * ray_result.opacity * (1.0f - global_opacity);
+                global_opacity = global_opacity + ray_result.opacity * (1.0 - global_opacity);
+
+                ray_simple new_ray = ray_simple{ ray_result.point, ray_result.ray.dir };
+                ray = new_ray;
+
+                i--;
+
+                break;
+
             }
 
         }
@@ -297,9 +453,10 @@ __device__ float3_simple get_color(object_simple* objects, int length, ray_simpl
 
 
 __global__ void renderKernel(unsigned char *image, int width, int height, int samples_per_pixel, int max_depth,
-                             float cam_center_x, float cam_center_y, float cam_center_z, float pixel00_x,
-                             float pixel00_y, float pixel00_z, float delta_u_x, float delta_u_y, float delta_u_z,
-                             float delta_v_x, float delta_v_y, float delta_v_z, curandState *rand_states)
+                            float cam_center_x, float cam_center_y, float cam_center_z, float pixel00_x,
+                            float pixel00_y, float pixel00_z, float delta_u_x, float delta_u_y, float delta_u_z,
+                            float delta_v_x, float delta_v_y, float delta_v_z, curandState *rand_states,
+                            unsigned char *density, size_t density_size, unsigned char *temperature, size_t temperature_size)
 {
 
     int x = blockIdx.x * blockDim.x + threadIdx.x;
@@ -324,7 +481,7 @@ __global__ void renderKernel(unsigned char *image, int width, int height, int sa
 
     const int MAX_OBJECTS = 20;
     object_simple objects[MAX_OBJECTS];
-    int length = build_scene_4(objects);
+    int length = build_scene_5(objects);
 
 
     // Convert parameters to float3_simple
@@ -339,6 +496,10 @@ __global__ void renderKernel(unsigned char *image, int width, int height, int sa
     float MAX_TRAVEL = 10000;
 
 
+    tvdb_nvdb_grid density_grid = { density, static_cast<tvdb_nvdb_u64>(density_size) };
+    tvdb_nvdb_grid temperature_grid = { temperature, static_cast<tvdb_nvdb_u64>(temperature_size) };
+
+
     float3_simple mean_color(0, 0, 0);
     for (int s = 0; s < samples_per_pixel; s++)
     {
@@ -350,7 +511,7 @@ __global__ void renderKernel(unsigned char *image, int width, int height, int sa
         float3_simple ray_direction = pixel_center - camera_center;
         ray_simple ray(camera_center, unit_vector(ray_direction));
 
-        mean_color = mean_color + get_color(objects, length, ray, MAX_TRAVEL, max_depth, 0.1f, local_rand_state);
+        mean_color = mean_color + get_color(objects, length, ray, MAX_TRAVEL, max_depth, 0.5f, local_rand_state, &density_grid, &temperature_grid);
 
     }
 
@@ -384,10 +545,11 @@ __global__ void renderKernel(unsigned char *image, int width, int height, int sa
 
 
 extern "C" unsigned long long renderPixels(unsigned char *image, int width, int height, double cam_center_x,
-                                       double cam_center_y, double cam_center_z, double pixel00_x, double pixel00_y,
-                                       double pixel00_z, double delta_u_x, double delta_u_y, double delta_u_z,
-                                       double delta_v_x, double delta_v_y, double delta_v_z, int samples_per_pixel,
-                                       int max_depth)
+                                        double cam_center_y, double cam_center_z, double pixel00_x, double pixel00_y,
+                                        double pixel00_z, double delta_u_x, double delta_u_y, double delta_u_z,
+                                        double delta_v_x, double delta_v_y, double delta_v_z, int samples_per_pixel,
+                                        int max_depth,
+                                        unsigned char *density, int density_size, unsigned char *temperature, int temperature_size)
 {
 
     
@@ -395,14 +557,33 @@ extern "C" unsigned long long renderPixels(unsigned char *image, int width, int 
     size_t image_size = width * height * 3 * sizeof(unsigned char);
     int num_pixels = width * height;
 
+    unsigned char *d_density;
+    unsigned char *d_temperature;
+
     curandState *d_rand_states;
 
     cudaError_t malloc_err = cudaMalloc(&d_image, image_size);
+    cudaError_t malloc_density_err = cudaMalloc(&d_density, density_size);
+    cudaError_t malloc_temprature_err = cudaMalloc(&d_temperature, temperature_size);
     cudaError_t malloc_rand_err = cudaMalloc(&d_rand_states, num_pixels * sizeof(curandState));
 
-    if (malloc_err != cudaSuccess || malloc_rand_err != cudaSuccess)
+    if (malloc_err != cudaSuccess || malloc_rand_err != cudaSuccess || malloc_density_err != cudaSuccess || malloc_temprature_err != cudaSuccess)
     {
-        printf("CUDA malloc error: %s, %s\n", cudaGetErrorString(malloc_err), cudaGetErrorString(malloc_rand_err));
+        printf("CUDA malloc error: %s, %s, %s, %s\n", cudaGetErrorString(malloc_err), cudaGetErrorString(malloc_rand_err), cudaGetErrorString(malloc_density_err), cudaGetErrorString(malloc_temprature_err));
+        return 0;
+    }
+
+
+    cudaError_t copy_density_err = cudaMemcpy(d_density, density, density_size, cudaMemcpyHostToDevice);
+    cudaError_t copy_temperature_err = cudaMemcpy(d_temperature, temperature, temperature_size, cudaMemcpyHostToDevice);
+
+    if (copy_density_err != cudaSuccess || copy_temperature_err != cudaSuccess)
+    {
+        printf("Memory copy error: %s, %s\n", cudaGetErrorString(copy_density_err), cudaGetErrorString(copy_temperature_err));
+        cudaFree(d_image);
+        cudaFree(d_density);
+        cudaFree(d_temperature);
+        cudaFree(d_rand_states);
         return 0;
     }
 
@@ -422,9 +603,10 @@ extern "C" unsigned long long renderPixels(unsigned char *image, int width, int 
 
 
     renderKernel<<<grid_size, block_size>>>(d_image, width, height, samples_per_pixel, max_depth, (float)cam_center_x,
-                                           (float)cam_center_y, (float)cam_center_z, (float)pixel00_x, (float)pixel00_y,
-                                           (float)pixel00_z, (float)delta_u_x, (float)delta_u_y, (float)delta_u_z,
-                                           (float)delta_v_x, (float)delta_v_y, (float)delta_v_z, d_rand_states);
+                                            (float)cam_center_y, (float)cam_center_z, (float)pixel00_x, (float)pixel00_y,
+                                            (float)pixel00_z, (float)delta_u_x, (float)delta_u_y, (float)delta_u_z,
+                                            (float)delta_v_x, (float)delta_v_y, (float)delta_v_z, d_rand_states,
+                                            d_density, density_size, d_temperature, temperature_size);
 
 
     // Check for kernel errors
@@ -433,6 +615,8 @@ extern "C" unsigned long long renderPixels(unsigned char *image, int width, int 
     {
         printf("CUDA kernel error: %s\n", cudaGetErrorString(kernel_err));
         cudaFree(d_image);
+        cudaFree(d_density);
+        cudaFree(d_temperature);
         cudaFree(d_rand_states);
         return 0;
     }
@@ -445,15 +629,18 @@ extern "C" unsigned long long renderPixels(unsigned char *image, int width, int 
     {
         printf("Memory copy error: %s\n", cudaGetErrorString(copy_err));
         cudaFree(d_image);
+        cudaFree(d_density);
+        cudaFree(d_temperature);
         cudaFree(d_rand_states);
         return 0;
     }
 
     // Clean up
     cudaFree(d_image);
+    cudaFree(d_density);
+    cudaFree(d_temperature);
     cudaFree(d_rand_states);
 
     
     return 0;
-
 }

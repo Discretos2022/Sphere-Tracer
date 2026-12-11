@@ -1,5 +1,6 @@
 
 
+#include "reader.h"
 #include "utils.h"
 #include "vec3.h"
 #include "tracer.h"
@@ -19,8 +20,8 @@ class Camera
 
         double vfov = 35.0;
 
-        Vec3 lookfrom = Vec3(20, 1, 20);
-        Vec3 lookat = Vec3(0, 10, 0);
+        Vec3 lookfrom = Vec3(500, 500, 500);
+        Vec3 lookat = Vec3(0, 3, 0);
         Vec3 vup = Vec3(0, 1, 0);
 
         Camera(Vec3 center, int width, int height, int channels)
@@ -30,14 +31,15 @@ class Camera
         }
 
 
-        void render(std::vector<unsigned char> &image)
+        void render(std::vector<unsigned char> &image, Grids grids)
         {
 
             auto start = std::chrono::high_resolution_clock::now();
 
             renderPixels(image.data(), width, height, camera_center.x(), camera_center.y(), camera_center.z(),
-          pixel00_loc.x(), pixel00_loc.y(), pixel00_loc.z(), pixel_delta_u.x(), pixel_delta_u.y(), pixel_delta_u.z(),
-          pixel_delta_v.x(), pixel_delta_v.y(), pixel_delta_v.z(), samples_per_pixels, max_depth);
+                pixel00_loc.x(), pixel00_loc.y(), pixel00_loc.z(), pixel_delta_u.x(), pixel_delta_u.y(), pixel_delta_u.z(),
+                pixel_delta_v.x(), pixel_delta_v.y(), pixel_delta_v.z(), samples_per_pixels, max_depth,
+                grids.density, grids.density_size, grids.temperature, grids.temperature_size);
 
             const auto elpased = std::chrono::high_resolution_clock::now() - start;
 
