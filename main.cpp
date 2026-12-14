@@ -29,7 +29,7 @@ int main()
     }
 
     std::sort(files.begin(), files.end());
-
+    
 
     int counter = 0;
     for (const auto &entry : files)
@@ -141,6 +141,9 @@ int main()
     camera.set_samples_per_pixels(1);
     camera.set_max_depth(1);
     camera.render(image, grids);
+
+    // writeImage(image, width, height, "output/a_explosion.png");
+    // return 16;
 
     float SENSITIVITY = 0.5f;
 

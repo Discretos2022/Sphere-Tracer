@@ -178,7 +178,7 @@ __device__ __host__ int build_scene_5(object_simple *objects)
     const int length = 2;
     object_simple temp[length] =
     {
-        create_box({0, 300, 0}, {5, 5, 5}, sun),
+        create_box({0, 1000, 0}, {5, 5, 5}, sun),
 
         // create_sphere({-100, 0, -100}, 50, super_cloud),
 

@@ -3,40 +3,12 @@
 #include "external/tinyvdb/src/tinyvdb_io.h"
 #include "external/tinyvdb/src/tinyvdb_volume.h"
 #include "external/tinyvdb/src/tinyvdb_nanovdb.h"
-#include <arm_neon.h>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <string>
 #include <sys/types.h>
 #include <vector>
-
-inline void readVolumeHeader(FILE *f, std::vector<float> &values, int &length)
-{
-
-    float32_t dim_x = 0;
-    float32_t dim_y = 0;
-    float32_t dim_z = 0;
-
-    ;
-
-    fread(&dim_x, sizeof(float32_t), 1, f);
-    fread(&dim_y, sizeof(float32_t), 1, f);
-    fread(&dim_z, sizeof(float32_t), 1, f);
-
-    printf("%f\n", dim_x);
-    printf("%f\n", dim_y);
-    printf("%f\n", dim_z);
-
-    const size_t n = dim_x * dim_y * dim_z;
-
-    values.resize(n);
-
-    fread(values.data(), sizeof(float), n, f);
-
-    length = n;
-
-}
 
 struct Grids
 {

@@ -137,7 +137,7 @@ __device__ float light_ray_vdb(object_simple* objects, int length, int light_ind
         int y = (int)floorf(point.y);
         int z = (int)floorf(point.z);
 
-        float density = tvdb_nvdb_get(density_grid, x, y, z);
+        float density = tvdb_nvdb_get(density_grid, z, x, y);
 
         total_density += density * step;
     }
@@ -210,6 +210,31 @@ __device__ ray_march_result ray_march(object_simple* objects, int length, int ob
     };
 }
 
+__device__ inline float get_voxel(tvdb_nvdb_grid *grid, int x, int y, int z)
+{
+    return tvdb_nvdb_get(grid, z, x, y);
+}
+
+__device__ float get_value(tvdb_nvdb_grid *grid, float3_simple point)
+{
+    int x = (int)floorf(point.x);
+    int y = (int)floorf(point.y);
+    int z = (int)floorf(point.z);
+
+    float fx = point.x - x;
+    float fy = point.y - y;
+    float fz = point.z - z;
+
+    float c00 = lerp(get_voxel(grid, x, y, z), get_voxel(grid, x + 1, y, z), fx);
+    float c10 = lerp(get_voxel(grid, x, y + 1, z), get_voxel(grid, x + 1, y + 1, z), fx);
+    float c01 = lerp(get_voxel(grid, x, y, z + 1), get_voxel(grid, x + 1, y, z + 1), fx);
+    float c11 = lerp(get_voxel(grid, x, y + 1, z + 1), get_voxel(grid, x + 1, y + 1, z + 1), fx);
+
+    float cy0 = lerp(c00, c10, fy);
+    float cy1 = lerp(c01, c11, fy);
+
+    return lerp(cy0, cy1, fz);
+}
 
 __device__ ray_march_result ray_march_explosion(object_simple* objects, int length, int object_index, ray_simple ray, float step, float max_travel, curandState *rand_states, tvdb_nvdb_grid *density_grid, tvdb_nvdb_grid *temperature_grid)
 {
@@ -256,26 +281,19 @@ __device__ ray_march_result ray_march_explosion(object_simple* objects, int leng
         int y = (int)floorf(point.y);
         int z = (int)floorf(point.z);
 
-        float density = tvdb_nvdb_get(density_grid, z, x, y);
-        float temp = tvdb_nvdb_get(temperature_grid, z, x, y) * 1 / MAX_TEMP;
+        float density = get_value(density_grid, point);
+        float temp = get_value(temperature_grid, point) * 1 / MAX_TEMP;
 
-        float fire = smoothstep(0.3f, 0.7f, temp);
-
-        if (temp < 0.3f)
-            temp = 0.0f;
+        float fire = smoothstep(0.2f, 0.8f, temp);
 
         // Emission
         float r = 1.5f * temp;
-        float g = 1.5f * temp * temp * temp;
-        float b = temp * temp * temp * temp * temp * temp;
-
-        // r = clamp(r, 0.01f, 1.0f);
-        // g = clamp(g, 0.01f, 1.0f);
-        // b = clamp(b, 0.0f, 1.0f);
+        float g = 1.5f * temp * temp;
+        float b = temp * temp * temp * temp * temp;
 
         float3_simple fire_color = float3_simple(r, g, b);
 
-        emitted_light_color += transmittance * fire_color * fire * density * step;
+        emitted_light_color += transmittance * fire_color * density * step;
 
 
         for (int i = 0; i < length; i++) {
@@ -285,9 +303,9 @@ __device__ ray_march_result ray_march_explosion(object_simple* objects, int leng
                 float3_simple to_the_light = objects[i].center - point;
                 ray_simple ray_to_the_light = ray_simple{ point, unit_vector(to_the_light) };
 
-                float local_transmittance = light_ray_vdb(objects, length, i, object_index, ray_to_the_light, step, max_travel, density_grid, temperature_grid);
+                float local_transmittance = light_ray_vdb(objects, length, i, object_index, ray_to_the_light, step * 10, max_travel, density_grid, temperature_grid);
 
-                float g = 0;
+                float g = 0.3f;
                 float cos_theta = dot(unit_vector(ray.dir), unit_vector(ray_to_the_light.dir));
 
                 scattered_light_color += transmittance * objects[i].material.color * local_transmittance * sigma_s * density * step * phaseHenyeyGreenstein(g, cos_theta);
@@ -341,7 +359,7 @@ __device__ float3_simple get_color(object_simple* objects, int length, ray_simpl
 
         if (r.object_index == -1) {
             float3_simple attenuation = global_attenuation * get_sky_color(ray);
-            return mix(attenuation, global_volume_color, global_opacity);
+            return attenuation * (1.0f - global_opacity) + global_volume_color;
         }
 
         object_simple object = objects[r.object_index];
@@ -433,7 +451,7 @@ __device__ float3_simple get_color(object_simple* objects, int length, ray_simpl
                 ray = ray_simple{ r.point, ray.dir };
                 ray_march_result ray_result = ray_march_explosion(objects, length, r.object_index, ray, step, max_travel, rand_states, density_grid, temperature_grid);
 
-                global_volume_color = global_volume_color + ray_result.color * ray_result.opacity * (1.0f - global_opacity);
+                global_volume_color = global_volume_color + ray_result.color * (1.0f - global_opacity);
                 global_opacity = global_opacity + ray_result.opacity * (1.0 - global_opacity);
 
                 ray_simple new_ray = ray_simple{ ray_result.point, ray_result.ray.dir };
@@ -514,7 +532,7 @@ __global__ void renderKernel(unsigned char *image, int width, int height, int sa
         float3_simple ray_direction = pixel_center - camera_center;
         ray_simple ray(camera_center, unit_vector(ray_direction));
 
-        mean_color = mean_color + get_color(objects, length, ray, MAX_TRAVEL, max_depth, 1.0f, local_rand_state, &density_grid, &temperature_grid);
+        mean_color = mean_color + get_color(objects, length, ray, MAX_TRAVEL, max_depth, 2.0f, local_rand_state, &density_grid, &temperature_grid);
 
     }
 
