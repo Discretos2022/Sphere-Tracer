@@ -246,7 +246,11 @@ __device__ ray_march_result ray_march_explosion(object_simple* objects, int leng
     // float MAX_TEMP = 1;
 
     // GROUND EXPLOSION SCENE
-    float MAX_TEMP = 7;
+    // float MAX_TEMP = 7;
+
+    // AERIAL EXPLOSION SCENE
+    // float MAX_TEMP = 7000;
+    float MAX_TEMP = 6;
 
 
     float sigma_a = objects[object_index].material.absorption; // Absorption Coef
@@ -277,9 +281,9 @@ __device__ ray_march_result ray_march_explosion(object_simple* objects, int leng
         // int y = (int)floorf((int)(point.y / voxel_size) * voxel_size);
         // int z = (int)floorf((int)(point.z / voxel_size) * voxel_size);
 
-        int x = (int)floorf(point.x);
-        int y = (int)floorf(point.y);
-        int z = (int)floorf(point.z);
+        // int x = (int)floorf(point.x);
+        // int y = (int)floorf(point.y);
+        // int z = (int)floorf(point.z);
 
         float density = get_value(density_grid, point);
         float temp = get_value(temperature_grid, point) * 1 / MAX_TEMP;

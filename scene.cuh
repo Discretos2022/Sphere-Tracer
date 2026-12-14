@@ -187,7 +187,7 @@ __device__ __host__ int build_scene_5(object_simple *objects)
         // create_box({0, 40, 0}, {200, 10, 200}, fire),
 
         // create_box({0, 40, 0}, {200, 10, 200}, super_cloud),
-        create_box({0, 0, 0}, {300, 300, 300}, explosion),
+        create_box({0, 0, 0}, {600, 600, 600}, explosion),
     };
 
     memcpy(objects, temp, sizeof(temp));

@@ -9,6 +9,7 @@
 #include <string>
 #include <sys/types.h>
 #include <vector>
+#include "config.h"
 
 struct Grids
 {
@@ -51,8 +52,8 @@ inline int read_grids(const char *path, uint8_t **nano_density, size_t *density_
     tvdb_grid_t *density = nullptr;
     tvdb_grid_t *temperature = nullptr;
 
-    density = &file.grids[0];
-    temperature = &file.grids[1];
+    density = &file.grids[config::density_grid_index];
+    temperature = &file.grids[config::temperature_grid_index];
 
 
     st = tvdb_grid_to_nanovdb_float(density, nano_density, density_size, &err);
