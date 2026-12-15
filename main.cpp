@@ -9,6 +9,7 @@
 #include <SDL2/SDL.h>
 #include <string>
 #include <vector>
+#include "config.h"
 #include "window.hpp"
 #include "camera.hpp"
 #include "reader.h"
@@ -32,6 +33,7 @@ int main()
     
         std::sort(files.begin(), files.end());
         
+        auto start = std::chrono::high_resolution_clock::now();
     
         int counter = 0;
         for (const auto &entry : files)
@@ -70,8 +72,8 @@ int main()
                 image.push_back(0);
             }
     
-            camera.set_samples_per_pixels(1);
-            camera.set_max_depth(1);
+            camera.set_samples_per_pixels(config::samples_per_pixels);
+            camera.set_max_depth(config::max_depth);
             camera.render(image, grids);
     
             writeImage(image, width, height, config::output_name + std::to_string(counter) + ".png");
@@ -79,6 +81,12 @@ int main()
             counter++;
         
         }
+
+        const auto elpased = std::chrono::high_resolution_clock::now() - start;
+        auto sec = std::chrono::duration_cast<std::chrono::seconds>(elpased);
+
+        build_video(config::output_name + std::string("%d.png"), config::video_name);
+        write_resume_file(config::video_name, config::samples_per_pixels, config::max_depth, sec.count());
     
         std::cout << "Disc Tracer Exited !" << "\n";
         return 0;

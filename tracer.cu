@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <curand_kernel.h>
+#include "config.h"
 #include "math_utils.cuh"
 #include "vector.cuh"
 #include "geometry.cuh"
@@ -11,6 +12,7 @@
 #include "random.cuh"
 #include "noise.cuh"
 #include "scene.cuh"
+#include "color.cuh"
 
 #include "external/tinyvdb/src/tinyvdb_nanovdb_device.h"
 
@@ -239,29 +241,14 @@ __device__ float get_value(tvdb_nvdb_grid *grid, float3_simple point)
 __device__ ray_march_result ray_march_explosion(object_simple* objects, int length, int object_index, ray_simple ray, float step, float max_travel, curandState *rand_states, tvdb_nvdb_grid *density_grid, tvdb_nvdb_grid *temperature_grid)
 {
 
-    // FIRE SCENE
-    // float MAX_TEMP = 40;
-
-    // EXPLOSION SCENE
-    // float MAX_TEMP = 1;
-
-    // GROUND EXPLOSION SCENE
-    // float MAX_TEMP = 7;
-
-    // AERIAL EXPLOSION SCENE
-    // float MAX_TEMP = 7000;
-    float MAX_TEMP = 6;
-
 
     float sigma_a = objects[object_index].material.absorption; // Absorption Coef
     float sigma_s = objects[object_index].material.scattering; // Scattering Coef
-
 
     float3_simple point = ray.orig;
 
     float3_simple scattered_light_color = {};
     float3_simple emitted_light_color = {};
-
 
     float transmittance = 1.0f;
 
@@ -276,29 +263,12 @@ __device__ ray_march_result ray_march_explosion(object_simple* objects, int leng
             break;
 
 
-        // int voxel_size = 5;
-        // int x = (int)floorf((int)(point.x / voxel_size) * voxel_size);
-        // int y = (int)floorf((int)(point.y / voxel_size) * voxel_size);
-        // int z = (int)floorf((int)(point.z / voxel_size) * voxel_size);
-
-        // int x = (int)floorf(point.x);
-        // int y = (int)floorf(point.y);
-        // int z = (int)floorf(point.z);
-
         float density = get_value(density_grid, point);
-        float temp = get_value(temperature_grid, point) * 1 / MAX_TEMP;
+        float temp = get_value(temperature_grid, point);
 
-        float fire = smoothstep(0.2f, 0.8f, temp);
-
-        // Emission
-        float r = 1.5f * temp;
-        float g = 1.5f * temp * temp;
-        float b = temp * temp * temp * temp * temp;
-
-        float3_simple fire_color = float3_simple(r, g, b);
+        float3_simple fire_color = color_from_temp(temp * config::temperature_factor) / 255.0f;
 
         emitted_light_color += transmittance * fire_color * density * step;
-
 
         for (int i = 0; i < length; i++) {
 
@@ -307,19 +277,15 @@ __device__ ray_march_result ray_march_explosion(object_simple* objects, int leng
                 float3_simple to_the_light = objects[i].center - point;
                 ray_simple ray_to_the_light = ray_simple{ point, unit_vector(to_the_light) };
 
-                float local_transmittance = light_ray_vdb(objects, length, i, object_index, ray_to_the_light, step * 10, max_travel, density_grid, temperature_grid);
+                float local_transmittance = light_ray_vdb(objects, length, i, object_index, ray_to_the_light, config::light_march_step_size, max_travel, density_grid, temperature_grid);
 
-                float g = 0.3f;
+                float g = config::henyey_greenstein_g;
                 float cos_theta = dot(unit_vector(ray.dir), unit_vector(ray_to_the_light.dir));
 
                 scattered_light_color += transmittance * objects[i].material.color * local_transmittance * sigma_s * density * step * phaseHenyeyGreenstein(g, cos_theta);
-
             }
         
         }
-
-        float3_simple ambiant = float3_simple(0.01f);
-        scattered_light_color += transmittance * ambiant * (1.0f - fire) * sigma_s * density * step;
 
         transmittance *= exp(-density * step * (sigma_a + sigma_s));
 
@@ -340,7 +306,8 @@ __device__ ray_march_result ray_march_explosion(object_simple* objects, int leng
 
 __device__ float3_simple get_sky_color(ray_simple ray)
 {
-    return {};
+    if (config::black) return {};
+
     float3_simple unit_direction = unit_vector(ray.dir);
     float t = 0.5f * (unit_direction.y + 1.0f);
 
@@ -536,7 +503,7 @@ __global__ void renderKernel(unsigned char *image, int width, int height, int sa
         float3_simple ray_direction = pixel_center - camera_center;
         ray_simple ray(camera_center, unit_vector(ray_direction));
 
-        mean_color = mean_color + get_color(objects, length, ray, MAX_TRAVEL, max_depth, 2.0f, local_rand_state, &density_grid, &temperature_grid);
+        mean_color = mean_color + get_color(objects, length, ray, MAX_TRAVEL, max_depth, config::volume_march_step_size, local_rand_state, &density_grid, &temperature_grid);
 
     }
 

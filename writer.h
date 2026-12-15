@@ -1,6 +1,8 @@
 #pragma once
 
+#include <cstdlib>
 #include <iostream>
+#include <fstream> 
 #include <vector>
 
 #define STB_IMAGE_WRITE_IMPLEMENTATION
@@ -17,4 +19,24 @@ inline void writeImage(const std::vector<unsigned char> &image, int image_width,
    {
       std::cerr << "Failed to save image to " << filename << std::endl;
    }
+}
+
+inline void build_video(const std::string path, const std::string &output_name)
+{
+   std::string script = "ffmpeg -framerate 30 -start_number 0 -i \"" + path + "\" -frames:v 200 -c:v libx264 -pix_fmt yuv420p -crf 10 " + output_name + ".mp4";
+   system(script.c_str());
+}
+
+inline void write_resume_file(const std::string &output_name, int samples_per_pixels, int max_depth, float total_time)
+{
+
+   std::string filename = output_name + "_info.txt";
+
+   std::ofstream file(filename);
+
+   file << "Samples per pixels : " << samples_per_pixels << "\n";
+   file << "Max depth          : " << max_depth          << "\n";
+   file << "Rendering time     : " << total_time         << " SEC\n";
+
+   file.close();
 }
