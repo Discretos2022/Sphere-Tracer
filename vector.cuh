@@ -229,7 +229,7 @@ __device__ __host__ float3_simple step(const float3_simple &e, const float3_simp
  * Simple 4D vector structure optimized for CUDA
  * Provides basic vector operations for ray tracing computations
  */
-
+ 
 struct float4_simple
 {
    float x, y, z, w;
@@ -275,8 +275,6 @@ struct float4_simple
    }
 };
 
-// __device__ __host__ float2_simple operator*(float t, const float2_simple &v) { return v * t; }
-
 __device__ __host__ float4_simple operator*=(float4_simple &a, const float4_simple &b)
 {
    a.x *= b.x;
@@ -303,16 +301,6 @@ __device__ __host__ float4_simple max(const float4_simple &a, const float4_simpl
 
 /** Return the minimum of two vectors */
 __device__ __host__ float4_simple min(const float4_simple &a, const float4_simple &b) { return { min(a.x, b.x), min(a.y, b.y), min(a.z, b.z), min(a.w, b.w) }; }
-
-// /** Return the absolute of a vector */
-// __device__ __host__ float2_simple abs(const float2_simple &v) { return { abs(v.x), abs(v.y) }; }
-
-// /** Return the rounded values of a vector */
-// __device__ __host__ float2_simple floor(const float2_simple &v) { return { floor(v.x), floor(v.y) }; }
-
-// /** Return the decimal values of a vector */
-// __device__ __host__ float2_simple fract(const float2_simple &v) { return { fract(v.x), fract(v.y) }; }
-
 
 
 
@@ -347,22 +335,6 @@ __device__ float3_simple random_in_unit_sphere(curandState* random_state)
 
    return p;
 }
-
-// __device__ float3_simple random_in_unit_sphere(curandState* random_state)
-// {
-//    while (true) {
-//       float x = random_float(random_state) * 2.0f - 1.0f;
-//       float y = random_float(random_state) * 2.0f - 1.0f;
-//       float z = random_float(random_state) * 2.0f - 1.0f;
-   
-//       float3_simple p = { x, y, z };
-//       float l = p.length_squared();
-   
-//       if (interval(1e-160, 1, l))
-//          continue;
-//       return p;
-//    }
-// }
 
 __device__ float3_simple random_in_hemisphere(float3_simple normal, curandState* random_state)
 {

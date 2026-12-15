@@ -27,7 +27,7 @@ inline void build_video(const std::string path, const std::string &output_name)
    system(script.c_str());
 }
 
-inline void write_resume_file(const std::string &output_name, int samples_per_pixels, int max_depth, float total_time)
+inline void write_resume_file(const std::string &output_name, int samples_per_pixels, int max_depth, float march_step, float light_march_step, float total_time)
 {
 
    std::string filename = output_name + "_info.txt";
@@ -36,6 +36,8 @@ inline void write_resume_file(const std::string &output_name, int samples_per_pi
 
    file << "Samples per pixels : " << samples_per_pixels << "\n";
    file << "Max depth          : " << max_depth          << "\n";
+   file << "March step         : " << march_step         << "\n";
+   file << "Light march step   : " << light_march_step   << "\n";
    file << "Rendering time     : " << total_time         << " SEC\n";
 
    file.close();

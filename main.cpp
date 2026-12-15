@@ -56,7 +56,6 @@ int main()
             grids.temperature = nano_temperature;
             grids.temperature_size = temperature_size;
     
-    
             int width = 800;
             int height = 600;
     
@@ -86,10 +85,64 @@ int main()
         auto sec = std::chrono::duration_cast<std::chrono::seconds>(elpased);
 
         build_video(config::output_name + std::string("%d.png"), config::video_name);
-        write_resume_file(config::video_name, config::samples_per_pixels, config::max_depth, sec.count());
+        write_resume_file(config::video_name, config::samples_per_pixels, config::max_depth, config::volume_march_step_size, config::light_march_step_size, sec.count());
     
         std::cout << "Disc Tracer Exited !" << "\n";
         return 0;
+    }
+
+
+    if (config::render_mode == RenderMode::IMAGE)
+    {
+
+        uint8_t *nano_density = nullptr;
+        uint8_t *nano_temperature = nullptr;
+
+        size_t density_size = 0;
+        size_t temperature_size = 0;
+
+        Grids grids{};
+        if (config::vdb_path != std::string("")) {
+            int result = read_grids(config::vdb_path, &nano_density, &density_size, &nano_temperature, &temperature_size);
+            if (result != 0) { return -1; }
+
+            grids.density = nano_density;
+            grids.density_size = density_size;
+            grids.temperature = nano_temperature;
+            grids.temperature_size = temperature_size;
+        }
+
+        auto start = std::chrono::high_resolution_clock::now();
+
+        int width = 800;
+        int height = 600;
+
+        Camera camera({0,0,0}, width, height, 3);
+
+        bool running = true;
+
+        std::vector<unsigned char> image;
+        for (int i = 0; i < width * height; i++)
+        {
+            image.push_back(0);
+            image.push_back(0);
+            image.push_back(0);
+        }
+
+        camera.set_samples_per_pixels(config::samples_per_pixels);
+        camera.set_max_depth(config::max_depth);
+        camera.render(image, grids);
+
+        writeImage(image, width, height, config::output_image + std::string(".png"));
+
+        const auto elpased = std::chrono::high_resolution_clock::now() - start;
+        auto sec = std::chrono::duration_cast<std::chrono::seconds>(elpased);
+
+        write_resume_file(config::output_image, config::samples_per_pixels, config::max_depth, config::volume_march_step_size, config::light_march_step_size, sec.count());
+
+        std::cout << "Disc Tracer Exited !" << "\n";
+        return 0;
+
     }
 
     
@@ -134,8 +187,8 @@ int main()
     window.update(image, width, height);
     window.present();
 
-    camera.set_samples_per_pixels(1);
-    camera.set_max_depth(1);
+    camera.set_samples_per_pixels(config::samples_per_pixels);
+    camera.set_max_depth(config::max_depth);
     camera.render(image, grids);
 
     // writeImage(image, width, height, "output/a_explosion.png");
@@ -159,8 +212,8 @@ int main()
 
             if (event.type == SDL_KEYUP && event.key.keysym.sym == SDLK_SPACE)
             {
-                camera.set_samples_per_pixels(1024);
-                camera.set_max_depth(5);
+                camera.set_samples_per_pixels(config::samples_per_pixels);
+                camera.set_max_depth(config::max_depth);
                 camera.render(image, grids);
             }
 

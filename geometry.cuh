@@ -4,11 +4,21 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
-#include "enum.cuh"
 #include "vector.cuh"
 #include "material.cuh"
 #include "math_utils.cuh"
 #include "noise.cuh"
+
+
+enum class GeometryType : uint8_t
+{
+   SPHERE,
+   BOX,
+   TORUS,
+   BOX_FRAME,
+   CYLINDER,
+   PYRAMIDE,
+};
 
 
 //==============================================================================
@@ -261,8 +271,6 @@ struct object_simple
             case GeometryType::BOX:{
                
                float3_simple q = (p - center) / size;
-
-               // printf("%f\n", q.y);
                
                float strength = material.strength; // 15.0f;
                // float h = q.z * 2.0f; // clamp(q.y + 0.5f, 0.0f, 1.0f);

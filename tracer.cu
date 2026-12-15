@@ -473,7 +473,18 @@ __global__ void renderKernel(unsigned char *image, int width, int height, int sa
 
     const int MAX_OBJECTS = 20;
     object_simple objects[MAX_OBJECTS];
-    int length = build_scene_5(objects);
+    int length = 0;
+    
+    if (config::scene_index == 1)
+        length = build_scene_1(objects);
+    else if (config::scene_index == 2)
+        length = build_scene_2(objects);
+    else if (config::scene_index == 3)
+        length = build_scene_3(objects);
+    else if (config::scene_index == 4)
+        length = build_scene_4(objects);
+    else if (config::scene_index == 5)
+        length = build_scene_5(objects);
 
 
     // Convert parameters to float3_simple
