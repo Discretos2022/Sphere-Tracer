@@ -10,7 +10,6 @@ Avant de pouvoir compiler, il faut ajouter tinyvdb au dossier `/external` :
 ```sh
 cd external
 git clone https://github.com/syoyo/tinyvdb.git
-cd ..
 ```
 
 Cette librairie est utilisée pour chargé et manipuler les fichiers VDB.
@@ -22,7 +21,7 @@ Ensuite, il faut créer un dossier `/output` si il n'existe pas :
 mkdir output
 ```
 
-Ce dossier est utilisé pour stocké les images intermédiaires pour les VDB animés.
+Ce dossier est utilisé pour stocker les images intermédiaires pour les VDB animés.
 
 
 Et pour finir, il faut télécharger les VDB de tests :
@@ -124,9 +123,20 @@ const int temperature_grid_index = ?;       // Index de la grille de temperature
 ```
 
 
-## Les sources
+## Les résultats
 
-<!-- Certaines fonctions ont été récupéré (et parfois modifié) dans l'ancien raytracer du cours 302, de shaders provennant de ShaderToy, -->
+Le dossier `/result` contient 3 sous-dossiers qui contiennent les résultats des rendus :
+
+`/images` : Contient les images rendus
+
+`/video` : Contient les videos des rendus des animations .vdb
+
+`/archives` : Contient des rendus obtenus pendant le développement
+
+Certaines images et vidéos n'ont pas de fichier d'information car ils n'existaient pas encore lors du rendu.
+
+
+## Les sources
 
 Certaines fonctions ont été récupéré sur internet et parfois modifié :
 
@@ -138,7 +148,7 @@ Le rendu du feu, notamment la forme, a été prit et modifié sur le shader : ht
 
 Les fichier `vec3.h`, `rnd_gen.h` `utils.h` proviennent de l'ancien raytracer du cours 302.
 
-Le fichier `camera.hpp` provient en partie de l'ancien raytracer, plusieurs fonctions ont été ajouté ou modifié.
+Le fichier `camera.hpp` provient en partie de l'ancien raytracer, plusieurs fonctions ont été ajouté et modifié.
 
 
 Le reste du code (si je n'ai rien oublié), provient de Discretos2022.
