@@ -1,0 +1,5 @@
+Samples per pixels : 1024
+Max depth          : 2
+March step         : 0.1
+Light march step   : 0
+Rendering time     : 18 SEC

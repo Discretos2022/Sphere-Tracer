@@ -1,0 +1,5 @@
+Samples per pixels : 1
+Max depth          : 1
+March step         : 1
+Light march step   : 10
+Rendering time     : 0 SEC

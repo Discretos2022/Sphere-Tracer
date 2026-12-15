@@ -1,0 +1,3 @@
+Samples per pixels : 1
+Max depth          : 1
+Rendering time     : 36 SEC
