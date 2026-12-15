@@ -1,3 +1,9 @@
+/**
+ * Disc Tracer 1.0
+ * Created by Joshua Siedel
+ * Copyright © 2026 Joshua Siedel
+ */
+
 #include <SDL2/SDL_events.h>
 #include <SDL2/SDL_keycode.h>
 #include <algorithm>

@@ -1,6 +1,6 @@
 # Disc Tracer 1.0
 
-C'est un petit ray marcher fait dans le cadre du projet de semestre de 3ème année dans la filière ISC.
+C'est un petit ray marcher fait dans le cadre du projet de semestre de 3ème année dans la filière ISC. Il est capable de rendre différentes formes géométriques, comme des sphères, c'est cubes, des cylindres, des tores, etc... avec différents materiaux comme Lambertian, Nuages et Feu. Il est aussi capable de rendre des animations VDB qui contiennent les informations de densité et de température.
 
 
 ## Prérequis
@@ -45,7 +45,7 @@ Pour compiler et executer le ray marcher :
 make && ./DiscTracer
 ```
 
-## Le fichier de configuration
+## Le fichier de configuration et les scènes
 
 Pour configurer le rendu, il faut utiliser le fichier `config.h`, il suffit de commenter les blocks
 
@@ -123,6 +123,9 @@ const int temperature_grid_index = ?;       // Index de la grille de temperature
 ```
 
 
+Il est possible de modifier les scènes dans le fichiers `scene.cuh`. Attention, certaines geométries ne sont pas compatibles avec certains materiaux.
+
+
 ## Les résultats
 
 Le dossier `/result` contient 3 sous-dossiers qui contiennent les résultats des rendus :
@@ -146,12 +149,22 @@ Certaines fonctions de SDF proviennent de : https://iquilezles.org/articles/dist
 
 Le rendu du feu, notamment la forme, a été prit et modifié sur le shader : https://www.shadertoy.com/view/XsXSWS
 
+La fonction `phaseHenyeyGreenstein` du fichier `math_utils.cuh` provient de la vidéo : https://www.youtube.com/watch?v=Qj_tK_mdRcA
+
+La fonction `calculate_normal` du fichier `geometry.cuh` provient de la vidéo : https://www.youtube.com/watch?v=BNZtUB7yhX4
+
 Les fichier `vec3.h`, `rnd_gen.h` `utils.h` proviennent de l'ancien raytracer du cours 302.
 
 Le fichier `camera.hpp` provient en partie de l'ancien raytracer, plusieurs fonctions ont été ajouté et modifié.
 
+Les fichiers `explosion.vdb` et `fire.vdb` proviennent de : https://www.openvdb.org/download/
 
-Le reste du code (si je n'ai rien oublié), provient de Discretos2022.
+Les animations VDB `ground_explosion` et `aerial_explosion` proviennent de : https://jangafx.com/software/embergen/download/free-vdb-animations
+
+L'animation VDB du logo ISC a été créé par Pierre-André Mudry !
+
+
+Le reste du code, provient de Joshua Siedel.
 
 
 

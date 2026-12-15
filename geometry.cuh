@@ -243,9 +243,6 @@ struct object_simple
    
             case GeometryType::BOX:{
                density_geometry = fmaxf(0.0f, -sdf_box(p - center, size)) / 2;
-               // float dist = fmaxf(0.0f, -sdf_box(p - center, size));
-               // float smooth = smoothstep(0.0f, 10.0f, dist);
-               // density_geometry = smooth;
                break;
             }
    
@@ -264,7 +261,7 @@ struct object_simple
          switch (type)
          {
             case GeometryType::SPHERE:{
-               // density_geometry = fmaxf(0.0f, -sdf_sphere(p - center, radius)) / radius;
+               // No Implementation
                break;
             }
    
@@ -272,16 +269,15 @@ struct object_simple
                
                float3_simple q = (p - center) / size;
                
-               float strength = material.strength; // 15.0f;
-               // float h = q.z * 2.0f; // clamp(q.y + 0.5f, 0.0f, 1.0f);
+               float strength = material.strength;
                float T3 = max(1.0f, 1.25f * strength);
 
                q.y -= 0.0f;
                 
                float n = fbm_without_gradient(strength * (p/size) - float3_simple(0.0f, T3, 0.0f), 4);
 
-               float r1 = 1.5f; // 1.8f;
-               float r2 = 0.1f; // 1.5f;
+               float r1 = 1.5f;
+               float r2 = 0.1f;
 
                float3_simple shape = q * float3_simple(r1 + q.y * r2, 0.25f, r1 + q.y * r2);
                float dist = shape.length();
@@ -291,17 +287,14 @@ struct object_simple
                float c = 1.0f - 5.0f * pow(border, 1.2f);
                c = clamp(c, 0.0f, 1.0f);
 
-               // 0.0f => 1.0f pour avoir une explosion au dessus de la flamme
                float c1 = n * c * (0.0f - pow(2.50f * q.y, 4.0f));
                c1 = clamp(c1, 0.0f, 1.0f);
-
-               // float a = c * (1.0f - pow(p.y, 3.0f));
 
                return clamp(c1/2.0f, 0.0f, 1.0f);
             }
    
             case GeometryType::TORUS:{
-               // density_geometry = fmaxf(0.0f, sdf_torus(p - center, t)) / 2;
+               // No Implementation
                break;
             }
    
