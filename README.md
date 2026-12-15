@@ -1,7 +1,11 @@
 # Disc Tracer 1.0
 
 C'est un petit ray marcher fait dans le cadre du projet de semestre de 3ème année dans la filière ISC. Il est capable de rendre différentes formes géométriques, comme des sphères, c'est cubes, des cylindres, des tores, etc... avec différents materiaux comme Lambertian, Nuages et Feu. Il est aussi capable de rendre des animations VDB qui contiennent les informations de densité et de température.
-
+<p align="center">
+    <img width="800" height="600" alt="scene_2" src="https://github.com/user-attachments/assets/cde5838f-cfae-4ddd-aae6-9c13b7d25840" />
+    <br>
+    <em>Image de la scène 2</em>
+</p>
 
 ## Prérequis
 
