@@ -149,7 +149,7 @@ Certaines fonctions ont été récupéré sur internet et parfois modifié :
 
 Les fonctions de bruits du fichier `noise.cuh` proviennent principalement de Inigo Quilez : https://iquilezles.org/articles/morenoise/
 
-Certaines fonctions de SDF proviennent de : https://iquilezles.org/articles/distfunctions/
+Certaines fonctions de SDF du fichier `geometry.cuh` proviennent de : https://iquilezles.org/articles/distfunctions/
 
 Le rendu du feu, notamment la forme, a été prit et modifié sur le shader : https://www.shadertoy.com/view/XsXSWS
 
