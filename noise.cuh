@@ -19,7 +19,6 @@ __device__ __host__ float hash(float3_simple p)
     p = 50.0f * fract(p * 0.3183099f + float3_simple{ 0.71f, 0.113f, 0.419f });
     return fract(p.x* p.y * p.z * (p.x + p.y + p.z));
 }
-// -1.0f + 2.0f * 
 
 /**
  * Return pseudo random float3_simple between 0.0 et 1.0
@@ -64,47 +63,6 @@ __device__ __host__ noise noised(float3_simple x)
                       k2 + k5 * u.z + k4 * u.x + k7 * u.z * u.x,
                       k3 + k6 * u.x + k5 * u.y + k7 * u.x * u.y }
     };
-}
-
-
-// Simplex Noise 3D
-__device__ __host__ float simplex_noise_3d(float3_simple p)
-{
-	const float F3 =  0.3333333f;
-	const float G3 =  0.1666667f;
-
-    float3_simple s = floor(p + dot(p, float3_simple(F3)));
-    float3_simple x = p - s + dot(s, float3_simple(G3));
-
-    float3_simple e = step(float3_simple(0.0f), x - x.yzx());
-
-    e.z *= 1.0f - e.x * e.y;
-    float3_simple i1 = e * (1.0f - e.zxy());
-    float3_simple i2 = 1.0f - e.zxy() * (1.0f - e);
-
-    float3_simple x1 = x - i1 + G3;
-    float3_simple x2 = x - i2 + 2.0f * G3;
-    float3_simple x3 = x - 1.0f + 3.0f * G3;
-
-    float4_simple w, d;
-
-    w.x = dot(x, x);
-    w.y = dot(x1, x1);
-    w.z = dot(x2, x2);
-    w.w = dot(x3, x3);
-
-    w = max(0.5f - w, 0.0f);
-
-    d.x = dot(hash3(s) - 0.5f, x);
-    d.y = dot(hash3(s + i1) - 0.5f, x1);
-    d.z = dot(hash3(s + i2) - 0.5f, x2);
-    d.w = dot(hash3(s + 1.0) - 0.5f, x3);
-
-    w *= w;
-    w *= w;
-    d *= w;
-
-    return dot(d, float4_simple(128.0f));
 }
 
 __device__ __host__ noise fbm(float3_simple x, int octaves)
@@ -181,28 +139,4 @@ __device__ __host__ float fbm_without_gradient(float3_simple x, int octaves)
     }
 
     return a;
-}
-
-
-__device__ __host__ float fbm_2_without_gradient(float3_simple x, int octaves)
-{
-
-    float f;
-
-	mat3_simple m3 = mat3_simple{
-        {  0.00,  0.80,  0.60 },
-        { -0.80,  0.36, -0.48 },
-        { -0.60, -0.48,  0.64 },
-    };
-
-    float base = 0.5000f;
-
-    for (int i = 1; i < octaves+1; i++)
-    {
-        f  = (base / i) * simplex_noise_3d( x ); x = m3 * x;
-    }
-
-	f = 0.5 + 0.5 * f;
-
-	return f;
 }

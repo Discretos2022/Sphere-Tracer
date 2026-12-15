@@ -30,7 +30,7 @@ enum class GeometryType : uint8_t
  */
 struct ray_simple
 {
-   float3_simple orig, dir; ///< Ray origin and direction
+   float3_simple orig, dir;
 
    __device__ __host__ ray_simple() {}
    __device__ __host__ ray_simple(const float3_simple &origin, const float3_simple &direction)
